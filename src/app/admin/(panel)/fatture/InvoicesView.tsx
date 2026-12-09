@@ -1,11 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { DiscountEditor, FreeLineFields, LineRow, LinesHeader, TotalsBox, type LineDTO } from "@/components/admin/lines";
 import { Chip, Kpi, PageHeader, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
 import { invoiceStatus, type InvoiceView } from "@/lib/admin/status";
 import { formatDay } from "@/lib/dates";
-import { formatCHF, formatRate } from "@/lib/money";
-import { createInvoiceFromQuote, deleteDraftInvoice, emitInvoice, markPaid, sendReminder, updateInvoiceInfo } from "./actions";
+import { formatCHF, type Totals } from "@/lib/money";
+import {
+  addInvoiceLine,
+  createInvoiceFromQuote,
+  deleteDraftInvoice,
+  emitInvoice,
+  markPaid,
+  removeInvoiceLine,
+  sendReminder,
+  setInvoiceDiscount,
+  updateInvoiceInfo,
+  updateInvoiceLine,
+} from "./actions";
 
 export type InvoiceDTO = {
   id: string;
@@ -19,9 +31,10 @@ export type InvoiceDTO = {
   scadenza: string;
   pagataIl: string;
   solleciti: number;
-  imponibile: number;
-  iva: number;
-  arrotondamento: number;
+  righe: LineDTO[];
+  scontoBp: number;
+  scontoFisso: number;
+  totals: Totals;
   totale: number;
   ivaBp: number;
 };
@@ -162,17 +175,30 @@ function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: str
         </div>
       )}
 
-      <div className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between"><span className="text-muted">Imponibile</span><span>{formatCHF(i.imponibile)}</span></div>
-        {i.ivaBp > 0 ? (
-          <div className="flex justify-between"><span className="text-muted">IVA {formatRate(i.ivaBp)}</span><span>{formatCHF(i.iva)}</span></div>
-        ) : (
-          <div className="flex justify-between"><span className="text-muted">Senza IVA</span><span>—</span></div>
+      <div className="flex flex-col">
+        <LinesHeader />
+        {i.righe.length === 0 && <p className="m-0 py-3 text-sm text-muted">Nessuna voce.</p>}
+        {i.righe.map((r, n) => (
+          <LineRow
+            key={`${n}-${r.descrizione}`}
+            line={r}
+            editable={draft}
+            update={(patch) => updateInvoiceLine(i.id, n, patch)}
+            remove={() => removeInvoiceLine(i.id, n)}
+          />
+        ))}
+        {draft && (
+          <div className="mt-3 flex flex-col gap-2 border border-dashed border-line-strong p-3">
+            <span className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">Aggiungi voce</span>
+            <div className="flex flex-wrap gap-2">
+              <FreeLineFields id={i.id} pending={pending} onAdd={(v) => new Promise<boolean>((resolve) => run(() => addInvoiceLine(i.id, v), () => resolve(true), () => resolve(false)))} />
+            </div>
+          </div>
         )}
-        {draft && <span className="text-xs text-muted">In bozza l&apos;IVA segue le Impostazioni; all&apos;emissione l&apos;importo diventa definitivo.</span>}
-        {i.arrotondamento > 0 && <div className="flex justify-between"><span className="text-muted">Arrotondamento</span><span>{formatCHF(i.arrotondamento)}</span></div>}
-        <div className="flex justify-between border-t border-line pt-2.5 font-display text-lg font-bold"><span>Totale</span><span>{formatCHF(i.totale)}</span></div>
       </div>
+
+      {draft && <DiscountEditor key={`${i.scontoBp}-${i.scontoFisso}`} id={i.id} scontoBp={i.scontoBp} scontoFisso={i.scontoFisso} save={(v) => setInvoiceDiscount(i.id, v)} />}
+      <TotalsBox t={i.totals} ivaBp={i.ivaBp} scontoBp={i.scontoBp} note={draft ? "In bozza l'IVA segue le Impostazioni; all'emissione l'importo diventa definitivo." : undefined} />
 
       {qrMissing && <p className="m-0 border border-dashed border-line-strong p-3 text-[13px] text-muted">PDF senza QR-fattura: {qrMissing} (in <code>src/lib/site.ts</code>).</p>}
 

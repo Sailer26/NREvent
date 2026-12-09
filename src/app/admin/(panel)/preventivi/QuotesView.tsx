@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { DiscountEditor, FreeLineFields, LineRow, LinesHeader, TotalsBox } from "@/components/admin/lines";
 import { Chip, PageHeader, SearchBox, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
 import type { StatoPreventivo } from "@/generated/prisma/enums";
 import type { Conflict } from "@/lib/admin/quotes";
 import { quoteStatus } from "@/lib/admin/status";
 import { formatDay } from "@/lib/dates";
-import { formatCHF, formatRate, lineAmount, parseCHF, type Totals } from "@/lib/money";
+import { formatCHF, type Totals } from "@/lib/money";
 import {
   addLine,
   convertToInvoice,
@@ -16,12 +17,13 @@ import {
   duplicateQuote,
   quoteAvailability,
   removeLine,
+  setQuoteDiscount,
   setQuoteStatus,
   updateLine,
   updateQuoteInfo,
 } from "./actions";
 
-export type QuoteLine = { id: string; descrizione: string; articoloId: string | null; kitId: string | null; quantita: number; giorni: number; prezzoUnit: number };
+export type QuoteLine = { id: string; descrizione: string; articoloId: string | null; kitId: string | null; quantita: number; giorni: number; prezzoUnit: number; forfait: boolean; scontoBp: number };
 export type QuoteDTO = {
   id: string;
   codice: string;
@@ -42,6 +44,8 @@ export type QuoteDTO = {
   fattura: { id: string; codice: string } | null;
   righe: QuoteLine[];
   ivaBp: number;
+  scontoBp: number;
+  scontoFisso: number;
   totals: Totals;
 };
 type Articolo = { id: string; nome: string; prezzoGiorno: number };
@@ -211,30 +215,23 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
       )}
 
       <div className="flex flex-col">
-        <div className="flex gap-2 border-b border-line py-2 text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
-          <span className="flex-[3]">Voce</span>
-          <span className="flex-[1.4] text-right">Qtà × gg × CHF</span>
-          <span className="flex-[1.4] text-right">Importo</span>
-        </div>
+        <LinesHeader />
         {x.righe.length === 0 && <p className="m-0 py-3 text-sm text-muted">Nessuna voce.</p>}
         {x.righe.map((r) => (
-          <LineRow key={r.id} line={r} editable={editable} short={lineShort(r)} />
+          <LineRow
+            key={r.id}
+            line={{ ...r, kit: !!r.kitId }}
+            editable={editable}
+            short={lineShort(r)}
+            update={(patch) => updateLine(r.id, patch)}
+            remove={() => removeLine(r.id)}
+          />
         ))}
         {editable && <AddLine quoteId={x.id} articoli={articoli} kits={kits} />}
       </div>
 
-      <div className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between"><span className="text-muted">Imponibile</span><span>{formatCHF(x.totals.imponibile)}</span></div>
-        {x.ivaBp > 0 ? (
-          <div className="flex justify-between"><span className="text-muted">IVA {formatRate(x.ivaBp)}</span><span>{formatCHF(x.totals.iva)}</span></div>
-        ) : (
-          <div className="flex justify-between"><span className="text-muted">Senza IVA</span><span>—</span></div>
-        )}
-        {x.totals.arrotondamento > 0 && (
-          <div className="flex justify-between"><span className="text-muted">Arrotondamento</span><span>{formatCHF(x.totals.arrotondamento)}</span></div>
-        )}
-        <div className="flex justify-between border-t border-line pt-2.5 font-display text-lg font-bold"><span>Totale</span><span>{formatCHF(x.totals.totale)}</span></div>
-      </div>
+      {editable && <DiscountEditor key={`${x.scontoBp}-${x.scontoFisso}`} id={x.id} scontoBp={x.scontoBp} scontoFisso={x.scontoFisso} save={(v) => setQuoteDiscount(x.id, v)} />}
+      <TotalsBox t={x.totals} ivaBp={x.ivaBp} scontoBp={x.scontoBp} />
 
       {conflicts && (
         <div role="alert" className="flex flex-col gap-2 border-l-4 border-err bg-err-bg p-4 text-sm text-[#5E1B12]">
@@ -287,68 +284,12 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
   );
 }
 
-function LineRow({ line: r, editable, short }: { line: QuoteLine; editable: boolean; short: boolean }) {
-  const { run, pending } = useRun();
-  // Campi non controllati: la `key` col valore salvato li riallinea dopo ogni salvataggio.
-  const savePrice = (input: HTMLInputElement) => {
-    const c = parseCHF(input.value);
-    if (c === null) input.value = formatCHF(r.prezzoUnit, false);
-    else if (c !== r.prezzoUnit) run(() => updateLine(r.id, { prezzoUnit: c }));
-  };
-  const saveDays = (input: HTMLInputElement) => {
-    const n = Math.floor(Number(input.value));
-    if (!n || n < 1) input.value = String(r.giorni);
-    else if (n !== r.giorni) run(() => updateLine(r.id, { giorni: n }));
-  };
-
-  return (
-    <div className="flex flex-col gap-2 border-b border-[#EFEBDD] py-2.5 text-sm">
-      <div className="flex items-start gap-2">
-        <span className="flex min-w-0 flex-[3] flex-col gap-1">
-          <span>{r.descrizione}{r.kitId && <span className="text-muted"> (kit)</span>}</span>
-          {short && <span className="self-start rounded-[2px] bg-err-bg px-2 py-0.5 text-xs font-semibold text-err">Pezzi insufficienti nelle date</span>}
-        </span>
-        <span className="flex-[1.4] text-right text-muted">{r.quantita} × {r.giorni} × {formatCHF(r.prezzoUnit, false)}</span>
-        <span className="flex-[1.4] text-right">{formatCHF(lineAmount(r))}</span>
-      </div>
-      {editable && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" aria-label={`Diminuisci quantità di ${r.descrizione}`} disabled={pending || r.quantita <= 1} className="icon-btn" onClick={() => run(() => updateLine(r.id, { quantita: r.quantita - 1 }))}>−</button>
-          <button type="button" aria-label={`Aumenta quantità di ${r.descrizione}`} disabled={pending} className="icon-btn" onClick={() => run(() => updateLine(r.id, { quantita: r.quantita + 1 }))}>+</button>
-          <label className="flex items-center gap-1.5 text-xs text-muted">
-            Giorni
-            <input key={r.giorni} defaultValue={r.giorni} inputMode="numeric" onBlur={(e) => saveDays(e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="field h-11 w-16 text-sm" />
-          </label>
-          <label className="flex items-center gap-1.5 text-xs text-muted">
-            CHF/giorno
-            <input key={r.prezzoUnit} defaultValue={formatCHF(r.prezzoUnit, false)} inputMode="decimal" onBlur={(e) => savePrice(e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="field h-11 w-24 text-sm" />
-          </label>
-          <button type="button" aria-label={`Rimuovi ${r.descrizione}`} disabled={pending} className="icon-btn ml-auto text-err" onClick={() => run(() => removeLine(r.id))}>×</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 function AddLine({ quoteId, articoli, kits }: { quoteId: string; articoli: Articolo[]; kits: KitOpt[] }) {
   const { run, pending } = useRun();
   const [tipo, setTipo] = useState<"articolo" | "kit" | "libera">("articolo");
   const [ref, setRef] = useState("");
-  const [desc, setDesc] = useState("");
-  const [price, setPrice] = useState("");
   const options = useMemo(() => (tipo === "kit" ? kits.map((k) => ({ id: k.id, label: `${k.nome} · ${formatCHF(k.prezzo)}` })) : articoli.map((a) => ({ id: a.id, label: `${a.nome} · ${formatCHF(a.prezzoGiorno)}` }))), [tipo, articoli, kits]);
   const refId = ref || options[0]?.id || "";
-
-  const add = () => {
-    if (tipo === "libera") {
-      const c = parseCHF(price || "0");
-      if (c === null) return run(async () => ({ ok: false, message: "Prezzo non valido." }));
-      run(() => addLine(quoteId, { tipo, descrizione: desc, prezzoUnit: c }), () => {
-        setDesc("");
-        setPrice("");
-      });
-    } else if (refId) run(() => addLine(quoteId, { tipo, refId }));
-  };
 
   return (
     <div className="mt-3 flex flex-col gap-2 border border-dashed border-line-strong p-3">
@@ -361,21 +302,20 @@ function AddLine({ quoteId, articoli, kits }: { quoteId: string; articoli: Artic
           <option value="libera">Voce libera</option>
         </select>
         {tipo === "libera" ? (
-          <>
-            <label className="sr-only" htmlFor={`desc-${quoteId}`}>Descrizione</label>
-            <input id={`desc-${quoteId}`} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Es. Tecnico in sala" className="field h-11 min-w-0 flex-[2_1_160px] text-sm" />
-            <label className="sr-only" htmlFor={`price-${quoteId}`}>Prezzo al giorno in CHF</label>
-            <input id={`price-${quoteId}`} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="CHF/giorno" inputMode="decimal" className="field h-11 w-28 text-sm" />
-          </>
+          <FreeLineFields
+            id={quoteId}
+            pending={pending}
+            onAdd={(v) => new Promise<boolean>((resolve) => run(() => addLine(quoteId, { tipo, ...v }), () => resolve(true), () => resolve(false)))}
+          />
         ) : (
           <>
             <label className="sr-only" htmlFor={`ref-${quoteId}`}>{tipo === "kit" ? "Kit" : "Articolo"}</label>
             <select id={`ref-${quoteId}`} value={refId} onChange={(e) => setRef(e.target.value)} className="field h-11 min-w-0 flex-[2_1_200px] text-sm">
               {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
             </select>
+            <button type="button" disabled={pending || !refId} className="btn-a-dark" onClick={() => run(() => addLine(quoteId, { tipo, refId }))}>Aggiungi</button>
           </>
         )}
-        <button type="button" disabled={pending} className="btn-a-dark" onClick={add}>Aggiungi</button>
       </div>
     </div>
   );

@@ -12,7 +12,7 @@ import { currentRate, getSettings } from "@/lib/settings";
 import { parseDay, rentalDays, toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { kitContents } from "@/lib/kits";
-import { totals } from "@/lib/money";
+import { storedTotals, totals } from "@/lib/money";
 import { nextCode } from "@/lib/numbering";
 
 const EDITABLE: StatoPreventivo[] = ["RICHIESTA", "BOZZA", "INVIATO"];
@@ -90,7 +90,7 @@ export async function updateQuoteInfo(id: string, input: z.input<typeof infoSche
 const lineSchema = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("articolo"), refId: z.string().min(1) }),
   z.object({ tipo: z.literal("kit"), refId: z.string().min(1) }),
-  z.object({ tipo: z.literal("libera"), descrizione: z.string().trim().min(1, "Scrivi la descrizione").max(200), prezzoUnit: z.number().int().min(0).max(100_000_000) }),
+  z.object({ tipo: z.literal("libera"), descrizione: z.string().trim().min(1, "Scrivi la descrizione").max(200), prezzoUnit: z.number().int().min(0).max(100_000_000), forfait: z.boolean().default(false) }),
 ]);
 
 export async function addLine(id: string, input: z.input<typeof lineSchema>): Promise<ActionResult> {
@@ -119,7 +119,7 @@ export async function addLine(id: string, input: z.input<typeof lineSchema>): Pr
     refresh();
     return ok(`Aggiunto: ${kit.nome}`);
   }
-  await db.riga.create({ data: { ...base, descrizione: l.descrizione, prezzoUnit: l.prezzoUnit } });
+  await db.riga.create({ data: { ...base, descrizione: l.descrizione, prezzoUnit: l.prezzoUnit, forfait: l.forfait } });
   refresh();
   return ok(`Aggiunta voce: ${l.descrizione}`);
 }
@@ -129,7 +129,22 @@ const lineUpdate = z.object({
   giorni: z.number().int().min(1).max(366).optional(),
   prezzoUnit: z.number().int().min(0).max(100_000_000).optional(),
   descrizione: z.string().trim().min(1).max(200).optional(),
+  forfait: z.boolean().optional(),
+  scontoBp: z.number().int().min(0).max(10_000).optional(),
 });
+
+const discountSchema = z.object({ scontoBp: z.number().int().min(0).max(10_000), scontoFisso: z.number().int().min(0).max(100_000_000) });
+
+export async function setQuoteDiscount(id: string, input: z.input<typeof discountSchema>): Promise<ActionResult> {
+  await requireUser();
+  const found = await editableQuote(id);
+  if (!found.q) return fail(found.error);
+  const p = discountSchema.safeParse(input);
+  if (!p.success) return fail("Sconto non valido.");
+  await db.preventivo.update({ where: { id }, data: p.data });
+  refresh();
+  return ok(p.data.scontoBp || p.data.scontoFisso ? "Sconto applicato" : "Sconto tolto");
+}
 
 export async function updateLine(lineId: string, input: z.input<typeof lineUpdate>): Promise<ActionResult> {
   await requireUser();
@@ -246,6 +261,8 @@ export async function duplicateQuote(id: string): Promise<ActionResult<{ id: str
         giorni: src.giorni,
         servizi: src.servizi,
         note: src.note,
+        scontoBp: src.scontoBp,
+        scontoFisso: src.scontoFisso,
         righe: {
           create: src.righe.map((r) => ({
             articoloId: r.articoloId,
@@ -254,6 +271,8 @@ export async function duplicateQuote(id: string): Promise<ActionResult<{ id: str
             quantita: r.quantita,
             giorni: r.giorni,
             prezzoUnit: r.prezzoUnit,
+            forfait: r.forfait,
+            scontoBp: r.scontoBp,
             ordine: r.ordine,
           })),
         },
@@ -282,7 +301,7 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
   if (q.fatture.length > 0) return fail(`Esiste già la fattura ${q.fatture[0].codice}.`);
   // La bozza di fattura segue l'IVA attuale; viene ricalcolata all'emissione.
   const ivaBp = currentRate(await getSettings());
-  const t = totals(q.righe, ivaBp);
+  const t = totals(q.righe, ivaBp, q);
   // Il contenuto dei kit viene copiato nella fattura, come le righe: se il kit cambia dopo, la fattura resta com'era.
   const kits = await kitContents(q.righe.map((r) => r.kitId));
   const f = await db.$transaction(async (tx) =>
@@ -292,8 +311,18 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
         preventivoId: q.id,
         cliente: q.azienda || q.nome,
         email: q.email,
-        righe: q.righe.map((r) => ({ descrizione: r.descrizione, dettagli: (r.kitId && kits.get(r.kitId)) || undefined, quantita: r.quantita, giorni: r.giorni, prezzoUnit: r.prezzoUnit })),
-        ...t,
+        righe: q.righe.map((r) => ({
+          descrizione: r.descrizione,
+          dettagli: (r.kitId && kits.get(r.kitId)) || undefined,
+          quantita: r.quantita,
+          giorni: r.giorni,
+          prezzoUnit: r.prezzoUnit,
+          forfait: r.forfait,
+          scontoBp: r.scontoBp,
+        })),
+        scontoBp: q.scontoBp,
+        scontoFisso: q.scontoFisso,
+        ...storedTotals(t),
         ivaBp,
       },
     }),

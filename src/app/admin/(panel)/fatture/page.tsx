@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { totals } from "@/lib/money";
+import type { DocLine } from "@/lib/pdf/documento";
 import { qrBillData } from "@/lib/qrbill";
 import { currentRate, getSettings } from "@/lib/settings";
 import { InvoicesView, type InvoiceDTO } from "./InvoicesView";
@@ -25,9 +26,11 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
   ]);
   const rate = currentRate(ditta);
   const data: InvoiceDTO[] = fatture.map((f) => {
-    // Le bozze mostrano gli importi con l'IVA attuale; le fatture emesse restano come sono state emesse.
+    // Le bozze mostrano gli importi con l'IVA attuale; le fatture emesse con l'aliquota fissata all'emissione.
     const draft = f.stato === "BOZZA";
-    const t = draft ? totals((Array.isArray(f.righe) ? f.righe : []) as { quantita: number; giorni: number; prezzoUnit: number }[], rate) : f;
+    const righe = (Array.isArray(f.righe) ? f.righe : []) as DocLine[];
+    const ivaBp = draft ? rate : f.ivaBp;
+    const t = totals(righe, ivaBp, f);
     return {
     id: f.id,
     codice: f.codice,
@@ -40,11 +43,13 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
     scadenza: f.scadenza ? toDay(f.scadenza) : "",
     pagataIl: f.pagataIl ? toDay(f.pagataIl) : "",
     solleciti: f.solleciti,
-    imponibile: t.imponibile,
-    iva: t.iva,
-    arrotondamento: t.arrotondamento,
-    totale: t.totale,
-    ivaBp: draft ? rate : f.ivaBp,
+    righe: righe.map((r) => ({ descrizione: r.descrizione, quantita: r.quantita, giorni: r.giorni, prezzoUnit: r.prezzoUnit, forfait: !!r.forfait, scontoBp: r.scontoBp ?? 0 })),
+    scontoBp: f.scontoBp,
+    scontoFisso: f.scontoFisso,
+    totals: t,
+    // Le emesse mostrano l'importo registrato (quello inviato al cliente).
+    totale: draft ? t.totale : f.totale,
+    ivaBp,
   };
   });
   const qr = qrBillData(ditta, { codice: "F-0", cliente: "", indirizzo: "", totale: 0 });

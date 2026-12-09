@@ -4,23 +4,50 @@
 /** Aliquota IVA in centesimi di punto percentuale: 810 = 8.10%. 0 = senza IVA. */
 export type IvaBp = number;
 
-export type LineInput = { quantita: number; giorni: number; prezzoUnit: number };
-export type Totals = { imponibile: number; iva: number; arrotondamento: number; totale: number };
+/**
+ * Voce: al giorno (quantità × giorni × prezzo) o a prezzo fisso (quantità × prezzo, i giorni non contano),
+ * con uno sconto facoltativo in centesimi di punto (1000 = 10%).
+ */
+export type LineInput = { quantita: number; giorni: number; prezzoUnit: number; forfait?: boolean; scontoBp?: number };
+/** Sconto sul documento: in percentuale (scontoBp) oppure in CHF (scontoFisso); vale la percentuale se c'è. */
+export type DocDiscount = { scontoBp?: number; scontoFisso?: number };
+export type Totals = { subtotale: number; sconto: number; imponibile: number; iva: number; arrotondamento: number; totale: number };
+
+export function lineGross(l: LineInput): number {
+  return l.quantita * (l.forfait ? 1 : l.giorni) * l.prezzoUnit;
+}
+
+/** Sconto della voce, arrotondato per difetto: l'importo resta arrotondato per eccesso. */
+export function lineDiscount(l: LineInput): number {
+  return l.scontoBp ? Math.floor((lineGross(l) * l.scontoBp) / 10_000) : 0;
+}
 
 export function lineAmount(l: LineInput): number {
-  return l.quantita * l.giorni * l.prezzoUnit;
+  return lineGross(l) - lineDiscount(l);
+}
+
+export function docDiscount(subtotale: number, d: DocDiscount = {}): number {
+  if (d.scontoBp) return Math.floor((subtotale * d.scontoBp) / 10_000);
+  return Math.min(d.scontoFisso ?? 0, subtotale);
+}
+
+/** Gli importi che la fattura registra (senza subtotale e sconto, ricavabili dalle voci). */
+export function storedTotals(t: Totals) {
+  return { imponibile: t.imponibile, iva: t.iva, arrotondamento: t.arrotondamento, totale: t.totale };
 }
 
 export function ceilTo5(cents: number): number {
   return Math.ceil(cents / 5) * 5;
 }
 
-export function totals(lines: LineInput[], ivaBp: IvaBp): Totals {
-  const imponibile = lines.reduce((s, l) => s + lineAmount(l), 0);
+export function totals(lines: LineInput[], ivaBp: IvaBp, discount: DocDiscount = {}): Totals {
+  const subtotale = lines.reduce((s, l) => s + lineAmount(l), 0);
+  const sconto = docDiscount(subtotale, discount);
+  const imponibile = subtotale - sconto;
   const iva = ivaBp > 0 ? Math.ceil((imponibile * ivaBp) / 10_000) : 0;
   const lordo = imponibile + iva;
   const totale = ceilTo5(lordo);
-  return { imponibile, iva, arrotondamento: totale - lordo, totale };
+  return { subtotale, sconto, imponibile, iva, arrotondamento: totale - lordo, totale };
 }
 
 /** 123450 -> "CHF 1'234.50" (apostrofo svizzero per le migliaia). */

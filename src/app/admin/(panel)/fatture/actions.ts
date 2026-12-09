@@ -8,7 +8,8 @@ import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatDay } from "@/lib/dates";
 import { firma, sendMail, type MailResult } from "@/lib/mail";
-import { formatCHF, totals, type LineInput } from "@/lib/money";
+import { formatCHF, storedTotals, totals } from "@/lib/money";
+import type { DocLine } from "@/lib/pdf/documento";
 import { invoicePdf } from "@/lib/pdf/loaders";
 import { currentRate, getSettings } from "@/lib/settings";
 import { convertToInvoice } from "../preventivi/actions";
@@ -51,7 +52,7 @@ const esito = (r: MailResult | null, email: string) =>
 
 export async function emitInvoice(id: string): Promise<ActionResult> {
   await requireUser();
-  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, indirizzo: true, email: true, righe: true } });
+  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, indirizzo: true, email: true, righe: true, scontoBp: true, scontoFisso: true } });
   if (!f) return fail("Fattura non trovata.");
   if (f.stato !== "BOZZA") return fail(`${f.codice} è già emessa.`);
   if (!f.indirizzo) return fail("Prima di emettere indica l'indirizzo di fatturazione.");
@@ -59,10 +60,10 @@ export async function emitInvoice(id: string): Promise<ActionResult> {
   const ditta = await getSettings();
   // All'emissione l'IVA viene fissata con l'impostazione attuale.
   const ivaBp = currentRate(ditta);
-  const t = totals((Array.isArray(f.righe) ? f.righe : []) as LineInput[], ivaBp);
+  const t = totals(invoiceLines(f.righe), ivaBp, f);
   await db.fattura.update({
     where: { id },
-    data: { stato: "EMESSA", emessaIl: oggi, scadenza: new Date(oggi.getTime() + ditta.terminiPagamento * DAY_MS), ivaBp, ...t },
+    data: { stato: "EMESSA", emessaIl: oggi, scadenza: new Date(oggi.getTime() + ditta.terminiPagamento * DAY_MS), ivaBp, ...storedTotals(t) },
   });
   const r = await emailInvoice(id, (x) => ({
     subject: `Fattura ${x.codice} — ${ditta.ragioneSociale}`,
@@ -116,4 +117,84 @@ export async function deleteDraftInvoice(id: string): Promise<ActionResult> {
   await db.fattura.delete({ where: { id } });
   refresh();
   return ok(`${f.codice} eliminata`);
+}
+
+// --- Voci e sconto delle fatture in bozza (le voci sono una copia JSON, modificabile finché la fattura è in bozza) ---
+
+const invoiceLines = (j: unknown): DocLine[] => (Array.isArray(j) ? (j as DocLine[]) : []);
+
+async function draftInvoice(id: string) {
+  const f = await db.fattura.findUnique({ where: { id }, select: { stato: true, righe: true, scontoBp: true, scontoFisso: true } });
+  if (!f) return { error: "Fattura non trovata." } as const;
+  if (f.stato !== "BOZZA") return { error: "Una fattura emessa non si modifica." } as const;
+  return { f, righe: invoiceLines(f.righe) } as const;
+}
+
+/** Salva voci e sconto e riallinea gli importi della bozza (IVA attuale). */
+async function saveDraft(id: string, righe: DocLine[], sconto: { scontoBp: number; scontoFisso: number }) {
+  const t = totals(righe, currentRate(await getSettings()), sconto);
+  await db.fattura.update({
+    where: { id },
+    data: { righe, scontoBp: sconto.scontoBp, scontoFisso: sconto.scontoFisso, ...storedTotals(t) },
+  });
+  refresh();
+}
+
+const invoiceLinePatch = z.object({
+  quantita: z.number().int().min(1).max(9999).optional(),
+  giorni: z.number().int().min(1).max(366).optional(),
+  prezzoUnit: z.number().int().min(0).max(100_000_000).optional(),
+  forfait: z.boolean().optional(),
+  scontoBp: z.number().int().min(0).max(10_000).optional(),
+});
+
+export async function updateInvoiceLine(id: string, index: number, input: z.input<typeof invoiceLinePatch>): Promise<ActionResult> {
+  await requireUser();
+  const d = await draftInvoice(id);
+  if ("error" in d) return fail(d.error!);
+  const p = invoiceLinePatch.safeParse(input);
+  if (!p.success || !d.righe[index]) return fail("Valore non valido.");
+  const righe = d.righe.map((r, i) => (i === index ? { ...r, ...p.data } : r));
+  await saveDraft(id, righe, d.f);
+  return ok("");
+}
+
+export async function removeInvoiceLine(id: string, index: number): Promise<ActionResult> {
+  await requireUser();
+  const d = await draftInvoice(id);
+  if ("error" in d) return fail(d.error!);
+  const r = d.righe[index];
+  if (!r) return fail("Voce non trovata.");
+  await saveDraft(id, d.righe.filter((_, i) => i !== index), d.f);
+  return ok(`Rimossa: ${r.descrizione}`);
+}
+
+const invoiceLineNew = z.object({
+  descrizione: z.string().trim().min(1, "Scrivi la descrizione").max(200),
+  prezzoUnit: z.number().int().min(0).max(100_000_000),
+  forfait: z.boolean(),
+});
+
+export async function addInvoiceLine(id: string, input: z.input<typeof invoiceLineNew>): Promise<ActionResult> {
+  await requireUser();
+  const d = await draftInvoice(id);
+  if ("error" in d) return fail(d.error!);
+  const p = invoiceLineNew.safeParse(input);
+  if (!p.success) return fail(p.error.issues[0]?.message ?? "Voce non valida.");
+  // Giorni come le altre voci della fattura (la durata del noleggio), altrimenti 1.
+  const giorni = d.righe.find((r) => !r.forfait)?.giorni ?? 1;
+  await saveDraft(id, [...d.righe, { ...p.data, quantita: 1, giorni, scontoBp: 0 }], d.f);
+  return ok(`Aggiunta voce: ${p.data.descrizione}`);
+}
+
+const invoiceDiscount = z.object({ scontoBp: z.number().int().min(0).max(10_000), scontoFisso: z.number().int().min(0).max(100_000_000) });
+
+export async function setInvoiceDiscount(id: string, input: z.input<typeof invoiceDiscount>): Promise<ActionResult> {
+  await requireUser();
+  const d = await draftInvoice(id);
+  if ("error" in d) return fail(d.error!);
+  const p = invoiceDiscount.safeParse(input);
+  if (!p.success) return fail("Sconto non valido.");
+  await saveDraft(id, d.righe, p.data);
+  return ok(p.data.scontoBp || p.data.scontoFisso ? "Sconto applicato" : "Sconto tolto");
 }

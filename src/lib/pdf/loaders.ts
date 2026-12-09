@@ -22,6 +22,7 @@ export async function quotePdf(id: string): Promise<PdfFile | null> {
     evento: [q.tipoEvento, q.luogo, periodo(q.dataInizio, q.dataFine)].filter(Boolean).join(" · "),
     righe: q.righe.map((r) => ({ ...r, dettagli: r.kitId ? kits.get(r.kitId) : undefined })),
     ivaBp: q.ivaBp ?? currentRate(ditta),
+    sconto: q,
     bozza: q.stato === "RICHIESTA" || q.stato === "BOZZA",
   }, ditta);
   return { pdf, filename: `${q.codice}.pdf` };
@@ -42,6 +43,7 @@ export async function invoicePdf(id: string): Promise<PdfFile | null> {
     riferimento: p ? `Rif. preventivo ${p.codice}` : undefined,
     righe: (Array.isArray(f.righe) ? f.righe : []) as DocLine[],
     ivaBp: f.stato === "BOZZA" ? currentRate(ditta) : f.ivaBp,
+    sconto: f,
     bozza: f.stato === "BOZZA",
     qr: { cliente: f.cliente, indirizzo: f.indirizzo },
   }, ditta);

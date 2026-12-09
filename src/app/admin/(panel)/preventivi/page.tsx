@@ -48,9 +48,13 @@ export default async function PreventiviPage({ searchParams }: PageProps<"/admin
       quantita: r.quantita,
       giorni: r.giorni,
       prezzoUnit: r.prezzoUnit,
+      forfait: r.forfait,
+      scontoBp: r.scontoBp,
     })),
     ivaBp: q.ivaBp ?? rate,
-    totals: totals(q.righe, q.ivaBp ?? rate),
+    scontoBp: q.scontoBp,
+    scontoFisso: q.scontoFisso,
+    totals: totals(q.righe, q.ivaBp ?? rate, q),
   }));
 
   return (

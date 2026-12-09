@@ -56,7 +56,9 @@ async function load(
       where: { stato: "ACCETTATO", fatture: { none: {} } },
       select: {
         ivaBp: true,
-        righe: { select: { quantita: true, giorni: true, prezzoUnit: true } },
+        scontoBp: true,
+        scontoFisso: true,
+        righe: { select: { quantita: true, giorni: true, prezzoUnit: true, forfait: true, scontoBp: true } },
       },
     }),
     db.fattura.findMany({
@@ -144,7 +146,7 @@ async function load(
   const done = new Set(fatti.map((f) => f.chiave));
   const rate = currentRate(ditta);
   const daFatturare = daFatturareQ.reduce(
-    (s, q) => s + totals(q.righe, q.ivaBp ?? rate).totale,
+    (s, q) => s + totals(q.righe, q.ivaBp ?? rate, q).totale,
     0,
   );
   const cliente = (p: { nome: string; azienda: string | null }) =>

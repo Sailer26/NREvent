@@ -109,6 +109,9 @@ model Preventivo {
   inviatoAt    DateTime?
   // Aliquota IVA fissata quando il preventivo esce dalla bozza (null = segue le impostazioni).
   ivaBp        Int?
+  // Sconto sul totale: in percentuale (centesimi di punto, 1000 = 10%) o in CHF (centesimi). Vale la percentuale se c'è.
+  scontoBp     Int             @default(0)
+  scontoFisso  Int             @default(0)
   righe        Riga[]
   fatture      Fattura[]
 
@@ -126,7 +129,9 @@ model Riga {
   descrizione  String
   quantita     Int
   giorni       Int        @default(1)
-  prezzoUnit   Int        @default(0) // centesimi al giorno
+  prezzoUnit   Int        @default(0) // centesimi al giorno, o per l'intero noleggio se forfait
+  forfait      Boolean    @default(false) // prezzo fisso: quantità × prezzo, i giorni non contano
+  scontoBp     Int        @default(0) // sconto della voce, 1000 = 10%
   ordine       Int        @default(0)
   preventivo   Preventivo @relation(fields: [preventivoId], references: [id], onDelete: Cascade)
   articolo     Articolo?  @relation(fields: [articoloId], references: [id], onDelete: SetNull)
@@ -159,7 +164,9 @@ model Fattura {
   cliente        String
   email          String
   indirizzo      String       @default("") // indirizzo di fatturazione, su più righe
-  righe          Json         @default("[]") // [{ descrizione, quantita, giorni, prezzoUnit }]
+  righe          Json         @default("[]") // [{ descrizione, dettagli?, quantita, giorni, prezzoUnit, forfait?, scontoBp? }]
+  scontoBp       Int          @default(0)
+  scontoFisso    Int          @default(0)
   imponibile     Int
   iva            Int
   arrotondamento Int          @default(0)

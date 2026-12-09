@@ -4,7 +4,7 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import { SwissQRBill } from "swissqrbill/pdf";
 import { formatDay } from "@/lib/dates";
-import { formatCHF, formatRate, lineAmount, totals, type IvaBp, type LineInput } from "@/lib/money";
+import { formatCHF, formatRate, lineAmount, lineDiscount, totals, type DocDiscount, type IvaBp, type LineInput } from "@/lib/money";
 import { qrBillData } from "@/lib/qrbill";
 import type { Ditta } from "@/lib/settings";
 
@@ -20,6 +20,7 @@ export type DocInput = {
   evento?: string;
   righe: DocLine[];
   ivaBp: IvaBp;
+  sconto?: DocDiscount;
   note?: string;
   riferimento?: string; // es. "Rif. preventivo P-2026-003"
   bozza?: boolean;
@@ -93,7 +94,7 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
     { label: "Descrizione", x: L, w: W * 0.46, align: "left" as const },
     { label: "Qtà", x: L + W * 0.46, w: W * 0.08, align: "right" as const },
     { label: "Giorni", x: L + W * 0.54, w: W * 0.1, align: "right" as const },
-    { label: "CHF/giorno", x: L + W * 0.64, w: W * 0.17, align: "right" as const },
+    { label: "Prezzo CHF", x: L + W * 0.64, w: W * 0.17, align: "right" as const },
     { label: "Importo CHF", x: L + W * 0.81, w: W * 0.19, align: "right" as const },
   ];
   const header = () => {
@@ -107,8 +108,10 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
   doc.font("Helvetica").fontSize(9.5);
   const descW = cols[0].w - 8;
   const bullets = (r: DocLine) => (r.dettagli ?? []).map((v) => `•  ${v}`).join("\n");
+  // Sotto la descrizione: lo sconto della voce, poi il contenuto del kit.
+  const extra = (r: DocLine) => [r.scontoBp ? `Sconto ${formatRate(r.scontoBp)} (-${money(lineDiscount(r))})` : "", bullets(r)].filter(Boolean).join("\n");
   for (const r of d.righe) {
-    const list = bullets(r);
+    const list = extra(r);
     doc.font("Helvetica").fontSize(9.5);
     const hName = doc.heightOfString(r.descrizione, { width: descW });
     doc.fontSize(8.5);
@@ -121,7 +124,7 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
       header();
       doc.font("Helvetica").fontSize(9.5);
     }
-    const cells = [r.descrizione, String(r.quantita), String(r.giorni), money(r.prezzoUnit), money(lineAmount(r))];
+    const cells = [r.descrizione, String(r.quantita), r.forfait ? "forfait" : String(r.giorni), money(r.prezzoUnit), money(lineAmount(r))];
     doc.fillColor(INK);
     cells.forEach((t, i) => doc.text(t, cols[i].x, y, { width: i === 0 ? descW : cols[i].w, align: cols[i].align }));
     if (list) {
@@ -137,7 +140,7 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
   }
 
   // Totali
-  const t = totals(d.righe, d.ivaBp);
+  const t = totals(d.righe, d.ivaBp, d.sconto);
   if (y > doc.page.height - 200) {
     doc.addPage();
     y = 50;
@@ -151,6 +154,10 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
     doc.text(value, tx + tw / 2, y, { width: tw / 2, align: "right" });
     y += bold ? 20 : 15;
   };
+  if (t.sconto > 0) {
+    row("Subtotale", `CHF ${money(t.subtotale)}`);
+    row(`Sconto${d.sconto?.scontoBp ? ` ${formatRate(d.sconto.scontoBp)}` : ""}`, `- CHF ${money(t.sconto)}`);
+  }
   row("Imponibile", `CHF ${money(t.imponibile)}`);
   if (d.ivaBp > 0) row(`IVA ${formatRate(d.ivaBp)}`, `CHF ${money(t.iva)}`);
   if (t.arrotondamento > 0) row("Arrotondamento", `CHF ${money(t.arrotondamento)}`);

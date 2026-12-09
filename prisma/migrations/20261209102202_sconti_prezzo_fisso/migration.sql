@@ -1,0 +1,11 @@
+-- AlterTable
+ALTER TABLE "Fattura" ADD COLUMN     "scontoBp" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "scontoFisso" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "Preventivo" ADD COLUMN     "scontoBp" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "scontoFisso" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "Riga" ADD COLUMN     "forfait" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "scontoBp" INTEGER NOT NULL DEFAULT 0;
