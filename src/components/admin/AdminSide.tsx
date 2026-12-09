@@ -12,6 +12,7 @@ const links = [
   { href: "/admin/magazzino", label: "Magazzino" },
   { href: "/admin/kit", label: "Kit di noleggio" },
   { href: "/admin/utenti", label: "Utenti" },
+  { href: "/admin/impostazioni", label: "Impostazioni" },
 ];
 
 function Links({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {

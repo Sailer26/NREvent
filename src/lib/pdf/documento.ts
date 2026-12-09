@@ -4,9 +4,9 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import { SwissQRBill } from "swissqrbill/pdf";
 import { formatDay } from "@/lib/dates";
-import { formatCHF, lineAmount, totals, type LineInput } from "@/lib/money";
+import { formatCHF, formatRate, lineAmount, totals, type IvaBp, type LineInput } from "@/lib/money";
 import { qrBillData } from "@/lib/qrbill";
-import { site } from "@/lib/site";
+import type { Ditta } from "@/lib/settings";
 
 export type DocLine = LineInput & { descrizione: string };
 
@@ -18,6 +18,7 @@ export type DocInput = {
   cliente: string[]; // nome, azienda, indirizzo…
   evento?: string;
   righe: DocLine[];
+  ivaBp: IvaBp;
   note?: string;
   riferimento?: string; // es. "Rif. preventivo P-2026-003"
   bozza?: boolean;
@@ -36,8 +37,8 @@ const loadLogo = () => (logo ??= readFile(path.join(process.cwd(), "public", "lo
 const money = (cents: number) => formatCHF(cents, false);
 
 /** Genera il PDF A4 di un preventivo o di una fattura. Restituisce anche l'eventuale motivo per cui manca il QR. */
-export async function renderDocumento(d: DocInput): Promise<{ pdf: Buffer; qrMissing?: string }> {
-  const doc = new PDFDocument({ size: "A4", margin: 50, info: { Title: `${d.tipo} ${d.codice}`, Author: site.company.ragioneSociale } });
+export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buffer; qrMissing?: string }> {
+  const doc = new PDFDocument({ size: "A4", margin: 50, info: { Title: `${d.tipo} ${d.codice}`, Author: c.ragioneSociale } });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve) => doc.on("end", () => resolve(Buffer.concat(chunks))));
@@ -45,7 +46,6 @@ export async function renderDocumento(d: DocInput): Promise<{ pdf: Buffer; qrMis
   const L = 50;
   const R = doc.page.width - 50;
   const W = R - L;
-  const c = site.company;
 
   // Intestazione
   const img = await loadLogo();
@@ -55,7 +55,18 @@ export async function renderDocumento(d: DocInput): Promise<{ pdf: Buffer; qrMis
   doc
     .font("Helvetica")
     .fillColor(MUTED)
-    .text([`${c.via} ${c.numero}`, `${c.cap} ${c.localita}, Svizzera`, `${site.email} · ${site.phone}`, c.iva].join("\n"), { width: W, align: "right" });
+    .text(
+      [
+        c.titolare ? `di ${c.titolare}` : "",
+        `${c.via} ${c.numero}`.trim(),
+        `${c.cap} ${c.localita}`.trim() + (c.paese === "LI" ? ", Liechtenstein" : c.localita ? ", Svizzera" : ""),
+        [c.email, c.telefono].filter(Boolean).join(" · "),
+        c.numeroIva,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      { width: W, align: "right" },
+    );
 
   // Cliente e titolo
   const top = 150;
@@ -113,7 +124,7 @@ export async function renderDocumento(d: DocInput): Promise<{ pdf: Buffer; qrMis
   }
 
   // Totali
-  const t = totals(d.righe);
+  const t = totals(d.righe, d.ivaBp);
   if (y > doc.page.height - 200) {
     doc.addPage();
     y = 50;
@@ -128,7 +139,7 @@ export async function renderDocumento(d: DocInput): Promise<{ pdf: Buffer; qrMis
     y += bold ? 20 : 15;
   };
   row("Imponibile", `CHF ${money(t.imponibile)}`);
-  row("IVA 8.1%", `CHF ${money(t.iva)}`);
+  if (d.ivaBp > 0) row(`IVA ${formatRate(d.ivaBp)}`, `CHF ${money(t.iva)}`);
   if (t.arrotondamento > 0) row("Arrotondamento", `CHF ${money(t.arrotondamento)}`);
   doc.moveTo(tx, y).lineTo(R, y).lineWidth(1).strokeColor(INK).stroke();
   y += 6;
@@ -139,7 +150,7 @@ export async function renderDocumento(d: DocInput): Promise<{ pdf: Buffer; qrMis
   if (d.tipo === "Fattura") {
     doc.text(`Pagamento entro ${c.terminiPagamento} giorni${d.qr ? " con la sezione di pagamento qui sotto" : ""} indicando il numero ${d.codice}.`, L, y, { width: W });
   } else {
-    doc.text("Importi in CHF; l'IVA è calcolata sul totale. Il materiale viene riservato alla conferma dell'offerta.", L, y, { width: W });
+    doc.text(`Importi in CHF${d.ivaBp > 0 ? "; l'IVA è calcolata sul totale" : ""}. Il materiale viene riservato alla conferma dell'offerta.`, L, y, { width: W });
   }
   if (d.note) doc.moveDown(0.6).fillColor(MUTED).text(d.note, { width: W });
   doc.moveDown(0.6).fillColor(GOLD).text("Grazie per la fiducia.", { width: W });

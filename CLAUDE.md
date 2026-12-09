@@ -8,7 +8,7 @@ Il prototipo di riferimento (layout, testi, comportamento) è in `docs/design/*.
 
 ## Decisioni prese (2026-12-09)
 - Stack: Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind 4 + Prisma 7 su **Postgres**.
-- Hosting: VPS come officinaPro (Docker Compose + Caddy, porte solo su 127.0.0.1). Vedi `docs/DEPLOY.md`.
+- Hosting: server **Windows** con Docker Desktop (Compose + Caddy in container, porte app/db solo su 127.0.0.1). Vedi `docs/DEPLOY.md`.
 - Email di notifica dei form: **info@nr-event.ch** (`NOTIFY_EMAIL`).
 - **Disponibilità del magazzino per date** fin dalla prima versione del catalogo/preventivo.
 - **Arrotondamenti sempre per eccesso** (importi CHF e giorni di noleggio).
@@ -22,7 +22,7 @@ Font: Archivo (titoli, 600–800), Inter (testo), self-hosted con Fontsource. Bo
 
 ## Rotte
 Pubbliche: `/`, `/chi-siamo`, `/servizi`, `/progetti`, `/catalogo`, `/catalogo/[id]`, `/preventivo`, `/contatti`, `/privacy`, `/note-legali`.
-Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `kit`, `utenti`; stampa fattura `/admin/stampa/fattura/[id]`.
+Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `kit`, `utenti`, `impostazioni`; PDF `/admin/pdf/{preventivo,fattura}/[id]`.
 
 ## Piano a passi
 1. Layout pubblico + modulo contatti su DB — **fatto**.
@@ -33,7 +33,7 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 ## Comportamento da implementare
 - Carrello preventivo: articoli {id, nome, categoria, qty}, persistito (localStorage/cookie) e letto da /preventivo.
 - /preventivo: validazione (nome, email, data inizio, consenso privacy, ≥1 articolo o note), servizi richiesti, giorni calcolati dalle date. Submit → crea `Richiesta` (ref `RQ-AAAA-NNN`), email a NR, svuota carrello.
-- Admin preventivi: tab per stato (Richiesta, Bozza, Inviato, Accettato, Rifiutato), ricerca, voci modificabili, listino per articolo, imponibile + IVA 8.1% = totale (CHF), azioni Invia/Duplica/Accetta/Rifiuta/Converti in fattura, nuovo `P-AAAA-NNN`.
+- Admin preventivi: tab per stato (Richiesta, Bozza, Inviato, Accettato, Rifiutato), ricerca, voci modificabili, listino per articolo, imponibile + IVA (da Impostazioni) = totale (CHF), azioni Invia/Duplica/Accetta/Rifiuta/Converti in fattura, nuovo `P-AAAA-NNN`.
 - Admin dashboard, fatture, magazzino, kit: vedi i file in `docs/design/`.
 
 ## Disponibilità (src/lib/availability.ts)
@@ -52,9 +52,12 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 - Server Action admin: restituiscono `ActionResult` (`src/lib/admin/result.ts`), chiamate dal client con `useRun()` (`src/components/admin/ui.tsx`), poi `refresh()`.
 - Movimenti di magazzino (uscita/rientro/carico/scarico/riparazione) scrivono sempre un `Movimento` con il nome dell'utente.
 - Fatture: snapshot delle righe del preventivo (JSON); emissione solo con indirizzo; scadenza a 30 giorni.
-- PDF (pdfkit + swissqrbill, `src/lib/pdf`): rotte `/admin/pdf/{preventivo,fattura}/[id]`. QR solo se `site.company` è compilato (`src/lib/qrbill.ts`).
+- Dati della ditta e IVA: tabella `Impostazioni` (una riga), `getSettings()` in `src/lib/settings.ts`, pagina Admin → Impostazioni. Oggi la ditta è solo un nome: i pagamenti vanno sul conto privato del titolare, che è il beneficiario della QR-fattura (`titolare`). IVA disattivata di default.
+- IVA: aliquota in centesimi di punto (`ivaBp`, 810 = 8.1%), `totals(righe, ivaBp)`. Bozze (preventivi RICHIESTA/BOZZA, fatture BOZZA) seguono l'impostazione attuale; uscendo dalla bozza l'aliquota viene salvata sul documento.
+- PDF (pdfkit + swissqrbill, `src/lib/pdf`): QR solo con IBAN e indirizzo compilati (`src/lib/qrbill.ts`).
 - Email: `src/lib/mail.ts` (nodemailer, variabili `SMTP_*`; senza `SMTP_HOST` solo log). Nei form pubblici le email partono con `after()`; in admin Invia/Emetti/Sollecito allegano il PDF.
 - Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
 
 ## Comandi
+Server Windows: `install.cmd` → `install.ps1` (installa/aggiorna/backup, vedi `docs/DEPLOY.md`).
 `npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `npm test` · `npx prisma db seed` (articoli e kit di esempio) · `npm run create-admin -- email "Nome"` · `docker compose up -d postgres` (DB locale su 5434).

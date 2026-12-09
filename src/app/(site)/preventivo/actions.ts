@@ -6,6 +6,7 @@ import { formatDay, parseDay, rentalDays, toDay } from "@/lib/dates";
 import { after } from "next/server";
 import { firma, sendMail } from "@/lib/mail";
 import { notifyNR } from "@/lib/notify";
+import { getSettings } from "@/lib/settings";
 import { nextCode } from "@/lib/numbering";
 import { checkSpam } from "@/lib/spam";
 import { serviziRichiesti, tipiEvento } from "./options";
@@ -151,7 +152,7 @@ export async function submitQuote(_prev: QuoteState, formData: FormData): Promis
         `grazie per la richiesta di preventivo ${created.codice} (${d.tipo.toLowerCase()}, ${quando}). Ti rispondiamo al più presto con un'offerta.`,
         righe.length ? `Materiale richiesto:\n${righe.join("\n")}` : "",
         "Se vuoi aggiungere qualcosa, rispondi pure a questa email.",
-        firma(),
+        firma(await getSettings()),
       ]
         .filter(Boolean)
         .join("\n\n"),

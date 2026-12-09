@@ -1,7 +1,7 @@
 import { calculateQRReferenceChecksum, calculateSCORReferenceChecksum, isIBANValid, isQRIBAN } from "swissqrbill/utils";
 import type { Data, Debtor } from "swissqrbill/types";
 
-export type CompanyData = { ragioneSociale: string; via: string; numero: string; cap: string; localita: string; paese: string; iban: string };
+export type CompanyData = { ragioneSociale: string; titolare: string; via: string; numero: string; cap: string; localita: string; paese: string; iban: string };
 
 const placeholder = (s: string) => !s.trim() || /\[.*\]/.test(s);
 
@@ -40,7 +40,8 @@ export function qrBillData(c: CompanyData, f: { codice: string; cliente: string;
       message: `Fattura ${f.codice}`,
       creditor: {
         account: iban,
-        name: c.ragioneSociale.slice(0, 70),
+        // Beneficiario = intestatario del conto (la banca lo confronta con il conto).
+        name: (c.titolare.trim() || c.ragioneSociale).slice(0, 70),
         address: c.via,
         buildingNumber: placeholder(c.numero) ? undefined : c.numero,
         zip: c.cap,

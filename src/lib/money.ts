@@ -1,7 +1,8 @@
 // Importi in centesimi di CHF. Arrotondamenti sempre per eccesso:
 // IVA al centesimo superiore, totale ai 5 centesimi superiori.
 
-export const IVA_PERMILLE = 81; // 8.1%
+/** Aliquota IVA in centesimi di punto percentuale: 810 = 8.10%. 0 = senza IVA. */
+export type IvaBp = number;
 
 export type LineInput = { quantita: number; giorni: number; prezzoUnit: number };
 export type Totals = { imponibile: number; iva: number; arrotondamento: number; totale: number };
@@ -14,9 +15,9 @@ export function ceilTo5(cents: number): number {
   return Math.ceil(cents / 5) * 5;
 }
 
-export function totals(lines: LineInput[]): Totals {
+export function totals(lines: LineInput[], ivaBp: IvaBp): Totals {
   const imponibile = lines.reduce((s, l) => s + lineAmount(l), 0);
-  const iva = Math.ceil((imponibile * IVA_PERMILLE) / 1000);
+  const iva = ivaBp > 0 ? Math.ceil((imponibile * ivaBp) / 10_000) : 0;
   const lordo = imponibile + iva;
   const totale = ceilTo5(lordo);
   return { imponibile, iva, arrotondamento: totale - lordo, totale };
@@ -39,4 +40,17 @@ export function parseCHF(input: string): number | null {
   if (!/^\d+(\.\d{0,2})?$/.test(s)) return null;
   const [fr, rp = ""] = s.split(".");
   return Number(fr) * 100 + Number(rp.padEnd(2, "0"));
+}
+
+/** 810 -> "8.1%", 250 -> "2.5%". */
+export function formatRate(bp: IvaBp): string {
+  return `${(bp / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
+}
+
+/** "8.1" o "8,1" -> 810; null se non valida (0–100%, al massimo 2 decimali). */
+export function parseRate(input: string): IvaBp | null {
+  const m = input.trim().replace(",", ".").replace(/%$/, "").trim().match(/^(\d{1,3})(?:\.(\d{1,2}))?$/);
+  if (!m) return null;
+  const bp = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  return bp <= 10_000 ? bp : null;
 }

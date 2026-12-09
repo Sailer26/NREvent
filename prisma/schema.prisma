@@ -107,6 +107,8 @@ model Preventivo {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   inviatoAt    DateTime?
+  // Aliquota IVA fissata quando il preventivo esce dalla bozza (null = segue le impostazioni).
+  ivaBp        Int?
   righe        Riga[]
   fatture      Fattura[]
 
@@ -162,6 +164,7 @@ model Fattura {
   iva            Int
   arrotondamento Int          @default(0)
   totale         Int
+  ivaBp          Int          @default(810) // aliquota applicata (0 = senza IVA)
   emessaIl       DateTime?    @db.Date
   scadenza       DateTime?    @db.Date
   pagataIl       DateTime?    @db.Date
@@ -224,4 +227,25 @@ model Sessione {
 model PromemoriaFatto {
   chiave    String   @id
   createdAt DateTime @default(now())
+}
+
+// Dati della ditta e IVA, modificabili da Admin → Impostazioni. Una sola riga (id "ditta").
+model Impostazioni {
+  id               String   @id @default("ditta")
+  ragioneSociale   String   @default("NR Event Solutions") // nome commerciale
+  // Intestatario del conto (nome e cognome): beneficiario nella QR-fattura. Vuoto = nome commerciale.
+  titolare         String   @default("")
+  via              String   @default("")
+  numero           String   @default("")
+  cap              String   @default("")
+  localita         String   @default("")
+  paese            String   @default("CH")
+  telefono         String   @default("")
+  email            String   @default("info@nr-event.ch")
+  numeroIva        String   @default("") // es. CHE-123.456.789 IVA
+  iban             String   @default("")
+  terminiPagamento Int      @default(30) // giorni
+  ivaAttiva        Boolean  @default(false) // da attivare solo con l'iscrizione al registro IVA
+  ivaBp            Int      @default(810) // aliquota in centesimi di punto: 810 = 8.10%
+  updatedAt        DateTime @updatedAt
 }

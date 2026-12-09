@@ -58,4 +58,5 @@ export async function sendMail(m: Mail): Promise<MailResult> {
 }
 
 /** Firma in fondo alle email ai clienti. */
-export const firma = () => `Cordiali saluti\n${site.company.ragioneSociale}\n${site.email} · ${site.phone}`;
+export const firma = (d: { ragioneSociale: string; titolare: string; email: string; telefono: string }) =>
+  ["Cordiali saluti", [d.titolare, d.ragioneSociale].filter(Boolean).join(" — "), [d.email, d.telefono].filter(Boolean).join(" · ")].filter(Boolean).join("\n");

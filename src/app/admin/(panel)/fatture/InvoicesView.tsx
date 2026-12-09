@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Chip, Kpi, PageHeader, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
 import { invoiceStatus, type InvoiceView } from "@/lib/admin/status";
 import { formatDay } from "@/lib/dates";
-import { formatCHF } from "@/lib/money";
+import { formatCHF, formatRate } from "@/lib/money";
 import { createInvoiceFromQuote, deleteDraftInvoice, emitInvoice, markPaid, sendReminder, updateInvoiceInfo } from "./actions";
 
 export type InvoiceDTO = {
@@ -23,6 +23,7 @@ export type InvoiceDTO = {
   iva: number;
   arrotondamento: number;
   totale: number;
+  ivaBp: number;
 };
 
 type Filter = "TUTTE" | InvoiceView;
@@ -163,7 +164,12 @@ function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: str
 
       <div className="flex flex-col gap-2 text-sm">
         <div className="flex justify-between"><span className="text-muted">Imponibile</span><span>{formatCHF(i.imponibile)}</span></div>
-        <div className="flex justify-between"><span className="text-muted">IVA 8.1%</span><span>{formatCHF(i.iva)}</span></div>
+        {i.ivaBp > 0 ? (
+          <div className="flex justify-between"><span className="text-muted">IVA {formatRate(i.ivaBp)}</span><span>{formatCHF(i.iva)}</span></div>
+        ) : (
+          <div className="flex justify-between"><span className="text-muted">Senza IVA</span><span>—</span></div>
+        )}
+        {draft && <span className="text-xs text-muted">In bozza l&apos;IVA segue le Impostazioni; all&apos;emissione l&apos;importo diventa definitivo.</span>}
         {i.arrotondamento > 0 && <div className="flex justify-between"><span className="text-muted">Arrotondamento</span><span>{formatCHF(i.arrotondamento)}</span></div>}
         <div className="flex justify-between border-t border-line pt-2.5 font-display text-lg font-bold"><span>Totale</span><span>{formatCHF(i.totale)}</span></div>
       </div>

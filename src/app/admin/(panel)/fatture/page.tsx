@@ -3,8 +3,9 @@ import { invoiceView, todayUTC } from "@/lib/admin/status";
 import { requireUser } from "@/lib/auth/session";
 import { toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { totals } from "@/lib/money";
 import { qrBillData } from "@/lib/qrbill";
-import { site } from "@/lib/site";
+import { currentRate, getSettings } from "@/lib/settings";
 import { InvoicesView, type InvoiceDTO } from "./InvoicesView";
 
 export const metadata: Metadata = { title: "Fatture" };
@@ -13,15 +14,21 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
   await requireUser();
   const sp = await searchParams;
   const today = todayUTC();
-  const [fatture, daFatturare] = await Promise.all([
+  const [fatture, daFatturare, ditta] = await Promise.all([
     db.fattura.findMany({ orderBy: { createdAt: "desc" }, include: { preventivo: { select: { codice: true } } } }),
     db.preventivo.findMany({
       where: { stato: "ACCETTATO", fatture: { none: {} } },
       orderBy: { dataInizio: "asc" },
       select: { id: true, codice: true, nome: true, azienda: true, tipoEvento: true },
     }),
+    getSettings(),
   ]);
-  const data: InvoiceDTO[] = fatture.map((f) => ({
+  const rate = currentRate(ditta);
+  const data: InvoiceDTO[] = fatture.map((f) => {
+    // Le bozze mostrano gli importi con l'IVA attuale; le fatture emesse restano come sono state emesse.
+    const draft = f.stato === "BOZZA";
+    const t = draft ? totals((Array.isArray(f.righe) ? f.righe : []) as { quantita: number; giorni: number; prezzoUnit: number }[], rate) : f;
+    return {
     id: f.id,
     codice: f.codice,
     view: invoiceView(f.stato, f.scadenza, today),
@@ -33,12 +40,14 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
     scadenza: f.scadenza ? toDay(f.scadenza) : "",
     pagataIl: f.pagataIl ? toDay(f.pagataIl) : "",
     solleciti: f.solleciti,
-    imponibile: f.imponibile,
-    iva: f.iva,
-    arrotondamento: f.arrotondamento,
-    totale: f.totale,
-  }));
-  const qr = qrBillData(site.company, { codice: "F-0", cliente: "", indirizzo: "", totale: 0 });
+    imponibile: t.imponibile,
+    iva: t.iva,
+    arrotondamento: t.arrotondamento,
+    totale: t.totale,
+    ivaBp: draft ? rate : f.ivaBp,
+  };
+  });
+  const qr = qrBillData(ditta, { codice: "F-0", cliente: "", indirizzo: "", totale: 0 });
   return (
     <InvoicesView
       qrMissing={"error" in qr ? qr.error : undefined}

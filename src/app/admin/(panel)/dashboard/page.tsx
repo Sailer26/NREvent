@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { formatDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { formatCHF, totals } from "@/lib/money";
+import { currentRate, getSettings } from "@/lib/settings";
 import { DashboardView, type Todo } from "./DashboardView";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -48,11 +49,13 @@ async function load(
     inviatiVecchi,
     rientri,
     fatti,
+    ditta,
   ] = await Promise.all([
     db.preventivo.count({ where: { stato: "INVIATO" } }),
     db.preventivo.findMany({
       where: { stato: "ACCETTATO", fatture: { none: {} } },
       select: {
+        ivaBp: true,
         righe: { select: { quantita: true, giorni: true, prezzoUnit: true } },
       },
     }),
@@ -135,11 +138,13 @@ async function load(
       },
     }),
     db.promemoriaFatto.findMany({ select: { chiave: true } }),
+    getSettings(),
   ]);
 
   const done = new Set(fatti.map((f) => f.chiave));
+  const rate = currentRate(ditta);
   const daFatturare = daFatturareQ.reduce(
-    (s, q) => s + totals(q.righe).totale,
+    (s, q) => s + totals(q.righe, q.ivaBp ?? rate).totale,
     0,
   );
   const cliente = (p: { nome: string; azienda: string | null }) =>

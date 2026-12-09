@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { totals } from "@/lib/money";
+import { currentRate, getSettings } from "@/lib/settings";
 import { QuotesView, type QuoteDTO } from "./QuotesView";
 
 export const metadata: Metadata = { title: "Preventivi" };
@@ -10,14 +11,16 @@ export const metadata: Metadata = { title: "Preventivi" };
 export default async function PreventiviPage({ searchParams }: PageProps<"/admin/preventivi">) {
   await requireUser();
   const sp = await searchParams;
-  const [quotes, articoli, kits] = await Promise.all([
+  const [quotes, articoli, kits, ditta] = await Promise.all([
     db.preventivo.findMany({
       orderBy: { createdAt: "desc" },
       include: { righe: { orderBy: { ordine: "asc" } }, fatture: { select: { id: true, codice: true } } },
     }),
     db.articolo.findMany({ orderBy: [{ categoria: "asc" }, { ordine: "asc" }], select: { id: true, nome: true, prezzoGiorno: true } }),
     db.kit.findMany({ orderBy: { nome: "asc" }, include: { righe: { include: { articolo: { select: { prezzoGiorno: true } } } } } }),
+    getSettings(),
   ]);
+  const rate = currentRate(ditta);
 
   const data: QuoteDTO[] = quotes.map((q) => ({
     id: q.id,
@@ -46,7 +49,8 @@ export default async function PreventiviPage({ searchParams }: PageProps<"/admin
       giorni: r.giorni,
       prezzoUnit: r.prezzoUnit,
     })),
-    totals: totals(q.righe),
+    ivaBp: q.ivaBp ?? rate,
+    totals: totals(q.righe, q.ivaBp ?? rate),
   }));
 
   return (

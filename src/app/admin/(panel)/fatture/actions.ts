@@ -8,9 +8,9 @@ import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatDay } from "@/lib/dates";
 import { firma, sendMail, type MailResult } from "@/lib/mail";
-import { formatCHF } from "@/lib/money";
+import { formatCHF, totals, type LineInput } from "@/lib/money";
 import { invoicePdf } from "@/lib/pdf/loaders";
-import { site } from "@/lib/site";
+import { currentRate, getSettings } from "@/lib/settings";
 import { convertToInvoice } from "../preventivi/actions";
 
 const DAY_MS = 86_400_000;
@@ -43,7 +43,7 @@ async function emailInvoice(id: string, testo: (f: { codice: string; totale: num
   const file = await invoicePdf(id);
   if (!file) return { sent: false, reason: "errore", error: "PDF non generato" };
   const t = testo({ ...f, qr: !file.qrMissing });
-  return sendMail({ to: f.email, subject: t.subject, text: [...t.text, firma()].join("\n\n"), attachments: [{ filename: file.filename, content: file.pdf }] });
+  return sendMail({ to: f.email, subject: t.subject, text: [...t.text, firma(await getSettings())].join("\n\n"), attachments: [{ filename: file.filename, content: file.pdf }] });
 }
 
 const esito = (r: MailResult | null, email: string) =>
@@ -51,17 +51,21 @@ const esito = (r: MailResult | null, email: string) =>
 
 export async function emitInvoice(id: string): Promise<ActionResult> {
   await requireUser();
-  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, indirizzo: true, email: true } });
+  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, indirizzo: true, email: true, righe: true } });
   if (!f) return fail("Fattura non trovata.");
   if (f.stato !== "BOZZA") return fail(`${f.codice} è già emessa.`);
   if (!f.indirizzo) return fail("Prima di emettere indica l'indirizzo di fatturazione.");
   const oggi = todayUTC();
+  const ditta = await getSettings();
+  // All'emissione l'IVA viene fissata con l'impostazione attuale.
+  const ivaBp = currentRate(ditta);
+  const t = totals((Array.isArray(f.righe) ? f.righe : []) as LineInput[], ivaBp);
   await db.fattura.update({
     where: { id },
-    data: { stato: "EMESSA", emessaIl: oggi, scadenza: new Date(oggi.getTime() + site.company.terminiPagamento * DAY_MS) },
+    data: { stato: "EMESSA", emessaIl: oggi, scadenza: new Date(oggi.getTime() + ditta.terminiPagamento * DAY_MS), ivaBp, ...t },
   });
   const r = await emailInvoice(id, (x) => ({
-    subject: `Fattura ${x.codice} — ${site.company.ragioneSociale}`,
+    subject: `Fattura ${x.codice} — ${ditta.ragioneSociale}`,
     text: [
       "Buongiorno,",
       `in allegato la fattura ${x.codice} di ${formatCHF(x.totale)}, con scadenza il ${formatDay(x.scadenza)}.${x.qr ? " Per il pagamento puoi usare la sezione QR in fondo al documento." : ""}`,

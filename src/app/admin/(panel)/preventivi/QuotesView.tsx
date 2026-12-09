@@ -7,7 +7,7 @@ import type { StatoPreventivo } from "@/generated/prisma/enums";
 import type { Conflict } from "@/lib/admin/quotes";
 import { quoteStatus } from "@/lib/admin/status";
 import { formatDay } from "@/lib/dates";
-import { formatCHF, lineAmount, parseCHF, type Totals } from "@/lib/money";
+import { formatCHF, formatRate, lineAmount, parseCHF, type Totals } from "@/lib/money";
 import {
   addLine,
   convertToInvoice,
@@ -41,6 +41,7 @@ export type QuoteDTO = {
   createdAt: string;
   fattura: { id: string; codice: string } | null;
   righe: QuoteLine[];
+  ivaBp: number;
   totals: Totals;
 };
 type Articolo = { id: string; nome: string; prezzoGiorno: number };
@@ -224,7 +225,11 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
 
       <div className="flex flex-col gap-2 text-sm">
         <div className="flex justify-between"><span className="text-muted">Imponibile</span><span>{formatCHF(x.totals.imponibile)}</span></div>
-        <div className="flex justify-between"><span className="text-muted">IVA 8.1%</span><span>{formatCHF(x.totals.iva)}</span></div>
+        {x.ivaBp > 0 ? (
+          <div className="flex justify-between"><span className="text-muted">IVA {formatRate(x.ivaBp)}</span><span>{formatCHF(x.totals.iva)}</span></div>
+        ) : (
+          <div className="flex justify-between"><span className="text-muted">Senza IVA</span><span>—</span></div>
+        )}
         {x.totals.arrotondamento > 0 && (
           <div className="flex justify-between"><span className="text-muted">Arrotondamento</span><span>{formatCHF(x.totals.arrotondamento)}</span></div>
         )}

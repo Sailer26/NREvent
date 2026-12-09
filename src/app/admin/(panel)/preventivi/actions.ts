@@ -8,7 +8,7 @@ import { quoteConflicts, type Conflict } from "@/lib/admin/quotes";
 import { requireUser } from "@/lib/auth/session";
 import { firma, sendMail, type MailResult } from "@/lib/mail";
 import { quotePdf } from "@/lib/pdf/loaders";
-import { site } from "@/lib/site";
+import { currentRate, getSettings } from "@/lib/settings";
 import { parseDay, rentalDays, toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { totals } from "@/lib/money";
@@ -160,7 +160,7 @@ export async function setQuoteStatus(
   opts: { force?: boolean } = {},
 ): Promise<ActionResult<{ conflicts: Conflict[] }>> {
   await requireUser();
-  const q = await db.preventivo.findUnique({ where: { id }, select: { codice: true, stato: true, nome: true, email: true, dataInizio: true, _count: { select: { righe: true, fatture: true } } } });
+  const q = await db.preventivo.findUnique({ where: { id }, select: { codice: true, stato: true, nome: true, email: true, dataInizio: true, ivaBp: true, _count: { select: { righe: true, fatture: true } } } });
   if (!q) return fail("Preventivo non trovato.");
   if (q.stato === stato) return ok(`${q.codice} è già ${stato.toLowerCase()}`);
   if (q._count.fatture > 0) return fail(`${q.codice} è già stato fatturato: lo stato non si può più cambiare.`);
@@ -178,7 +178,12 @@ export async function setQuoteStatus(
   }
   await db.preventivo.update({
     where: { id },
-    data: { stato, inviatoAt: stato === "INVIATO" ? new Date() : undefined },
+    data: {
+      stato,
+      inviatoAt: stato === "INVIATO" ? new Date() : undefined,
+      // In bozza l'IVA segue le impostazioni; quando il preventivo esce dalla bozza l'aliquota resta fissata.
+      ivaBp: stato === "BOZZA" ? null : (q.ivaBp ?? currentRate(await getSettings())),
+    },
   });
   if (stato === "INVIATO") {
     const sent = await emailQuote(id, q);
@@ -187,7 +192,7 @@ export async function setQuoteStatus(
       return ok(`${q.codice} inviato via email a ${q.email}`);
     }
     if (sent.reason === "errore") {
-      await db.preventivo.update({ where: { id }, data: { stato: q.stato, inviatoAt: null } });
+      await db.preventivo.update({ where: { id }, data: { stato: q.stato, inviatoAt: null, ivaBp: q.ivaBp } });
       return fail(`Email non partita (${sent.error ?? "errore SMTP"}): il preventivo resta ${q.stato.toLowerCase()}.`);
     }
     refresh();
@@ -205,14 +210,15 @@ export async function setQuoteStatus(
 async function emailQuote(id: string, q: { codice: string; nome: string; email: string }): Promise<MailResult> {
   const file = await quotePdf(id);
   if (!file) return { sent: false, reason: "errore", error: "PDF non generato" };
+  const ditta = await getSettings();
   return sendMail({
     to: q.email,
-    subject: `Preventivo ${q.codice} — ${site.company.ragioneSociale}`,
+    subject: `Preventivo ${q.codice} — ${ditta.ragioneSociale}`,
     text: [
       `Buongiorno ${q.nome.split(" ")[0]},`,
       `in allegato trovi il preventivo ${q.codice}. Il materiale viene riservato quando ci confermi l'offerta: basta rispondere a questa email.`,
       "Per qualsiasi domanda siamo a disposizione.",
-      firma(),
+      firma(ditta),
     ].join("\n\n"),
     attachments: [{ filename: file.filename, content: file.pdf }],
   });
@@ -273,7 +279,9 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
   if (!q) return fail("Preventivo non trovato.");
   if (q.stato !== "ACCETTATO") return fail("Si fattura solo un preventivo accettato.");
   if (q.fatture.length > 0) return fail(`Esiste già la fattura ${q.fatture[0].codice}.`);
-  const t = totals(q.righe);
+  // La bozza di fattura segue l'IVA attuale; viene ricalcolata all'emissione.
+  const ivaBp = currentRate(await getSettings());
+  const t = totals(q.righe, ivaBp);
   const f = await db.$transaction(async (tx) =>
     tx.fattura.create({
       data: {
@@ -283,6 +291,7 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
         email: q.email,
         righe: q.righe.map((r) => ({ descrizione: r.descrizione, quantita: r.quantita, giorni: r.giorni, prezzoUnit: r.prezzoUnit })),
         ...t,
+        ivaBp,
       },
     }),
   );

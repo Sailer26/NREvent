@@ -10,3 +10,5 @@ docs
 *.log
 *.zip
 NR_Event_Solutions_logo_white.png
+backups
+deploy
