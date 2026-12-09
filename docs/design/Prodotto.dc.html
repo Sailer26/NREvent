@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Dettaglio prodotto — NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF">
+<dc-import name="SiteNav" active="catalog" hint-size="100%,76px"></dc-import>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 0; display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; color: #5C5A52">
+<a href="Catalogo.dc.html" style="color: #5C5A52; text-decoration: none; min-height: 24px">Catalogo</a><span>/</span>
+<a href="Catalogo.dc.html" style="color: #5C5A52; text-decoration: none; min-height: 24px">Audio</a><span>/</span>
+<span style="color: #0E0E0E; font-weight: 600">Line array compatto</span>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 80px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
+<div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="height: 480px; box-sizing: border-box; border-top: 3px solid #C9A94A; background: repeating-linear-gradient(135deg, #ECE8DA 0px, #ECE8DA 14px, #E4DFD0 14px, #E4DFD0 28px); display: flex; align-items: flex-end; padding: 20px">
+<span style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #5C5A52">{{mainLabel}}</span>
+</div>
+<div style="display: flex; gap: 12px">
+<sc-for list="{{thumbs}}" as="t" hint-placeholder-count="4">
+<button type="button" onClick="{{t.pick}}" aria-label="{{t.label}}" style="cursor: pointer; flex: 1 1 0; min-width: 0; height: 84px; padding: 0; border-radius: 0; background: repeating-linear-gradient(135deg, #ECE8DA 0px, #ECE8DA 10px, #E4DFD0 10px, #E4DFD0 20px); border: 2px solid {{t.border}}"></button>
+</sc-for>
+</div>
+</div>
+
+<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; font-weight: 600">Audio</span>
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 40px; line-height: 1.1; letter-spacing: -0.01em">Line array compatto</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5C5A52">[Descrizione dell'articolo: uso consigliato, dimensioni dell'evento, punti di forza.]</p>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E4DFD0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase">Specifiche</span>
+<div style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid #E4DFD0"><span style="color: #5C5A52">Potenza</span><span>[valore]</span></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid #E4DFD0"><span style="color: #5C5A52">Copertura</span><span>[valore]</span></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid #E4DFD0"><span style="color: #5C5A52">Peso</span><span>[valore]</span></div>
+<div style="display: flex; justify-content: space-between; gap: 16px; font-size: 14px"><span style="color: #5C5A52">Dotazione</span><span>[valore]</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="qty" style="font-size: 13px; font-weight: 600">Quantità</label>
+<div style="display: flex; align-items: center; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px">
+<button type="button" aria-label="Diminuisci" onClick="{{minus}}" style="cursor: pointer; width: 44px; height: 44px; border: 0; background: transparent; font-size: 20px">−</button>
+<span id="qty" style="min-width: 44px; text-align: center; font-weight: 600">{{qty}}</span>
+<button type="button" aria-label="Aumenta" onClick="{{plus}}" style="cursor: pointer; width: 44px; height: 44px; border: 0; background: transparent; font-size: 20px">+</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 140px">
+<label for="d1" style="font-size: 13px; font-weight: 600">Dal</label>
+<input id="d1" type="date" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 14px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 140px">
+<label for="d2" style="font-size: 13px; font-weight: 600">Al</label>
+<input id="d2" type="date" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 14px">
+</div>
+</div>
+<a href="Preventivo.dc.html" style="text-decoration: none; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; min-height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 2px">Aggiungi al preventivo</a>
+<span style="font-size: 13px; line-height: 1.5; color: #5C5A52">Prezzo e disponibilità vengono confermati nel preventivo.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 24px; border-top: 1px solid #E4DFD0">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase">Servizi su richiesta</span>
+<span style="font-size: 14px; color: #5C5A52">Trasporto · Montaggio · Tecnico in sala · Smontaggio</span>
+</div>
+</div>
+</div>
+</section>
+
+<section style="background: #FFFFFF; border-top: 1px solid #E4DFD0">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 32px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 28px">Spesso richiesti insieme</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<a href="Prodotto.dc.html" style="flex: 1 1 260px; min-width: 0; text-decoration: none; color: #0E0E0E; border: 1px solid #E4DFD0; background: #F7F5EF; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; font-weight: 600">Audio</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Mixer digitale</span>
+</a>
+<a href="Prodotto.dc.html" style="flex: 1 1 260px; min-width: 0; text-decoration: none; color: #0E0E0E; border: 1px solid #E4DFD0; background: #F7F5EF; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; font-weight: 600">Audio</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Radiomicrofoni</span>
+</a>
+<a href="Prodotto.dc.html" style="flex: 1 1 260px; min-width: 0; text-decoration: none; color: #0E0E0E; border: 1px solid #E4DFD0; background: #F7F5EF; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; font-weight: 600">Strutture e arredi</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Palco modulare</span>
+</a>
+</div>
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { qty: 1, shot: 0 };
+}
+renderVals() {
+const names = ['Vista frontale', 'Vista laterale', 'Dettaglio connessioni', 'In uso su palco'];
+const s = this.state.shot;
+return {
+qty: this.state.qty,
+minus: () => this.setState({ qty: Math.max(1, this.state.qty - 1) }),
+plus: () => this.setState({ qty: this.state.qty + 1 }),
+mainLabel: '[Foto] ' + names[s],
+thumbs: names.map((n, i) => ({
+label: n,
+border: i === s ? '#C9A94A' : 'transparent',
+pick: () => this.setState({ shot: i })
+}))
+};
+}
+}
+</script>
+</body>
+</html>

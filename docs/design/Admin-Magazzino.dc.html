@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Magazzino — Admin NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF; display: flex; flex-wrap: wrap; min-height: 100vh">
+
+<div style="flex: 0 0 260px; max-width: 100%; align-self: stretch; background: #0E0E0E">
+<dc-import name="AdminSide" active="stock" hint-size="260px,100%"></dc-import>
+</div>
+
+<main style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 36px 40px 64px; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 32px; letter-spacing: -0.01em">Magazzino</h1>
+<span style="font-size: 14px; color: #5C5A52">Attrezzature, disponibilità e movimenti</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6B5210; background: #F6EBC7; padding: 8px 12px; border-radius: 2px">Dati di esempio</span>
+<button type="button" style="cursor: pointer; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 22px; min-height: 44px; border-radius: 2px" onClick="{{addItem}}">Nuovo articolo</button>
+</div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #0E0E0E; color: #FFFFFF; border-left: 4px solid #C9A94A; padding: 14px 18px; font-size: 14px">{{toast}}</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+<button type="button" onClick="{{t.pick}}" style="cursor: pointer; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 2px; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
+</sc-for>
+</div>
+<div style="flex: 0 1 280px; min-width: 200px">
+<label for="s" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Cerca articolo</label>
+<input id="s" type="search" placeholder="Cerca articolo o codice" onInput="{{onSearch}}" style="width: 100%; height: 44px; box-sizing: border-box; padding: 0 14px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 14px">
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 13px; color: #5C5A52">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; background: #2F5D2A; display: inline-block"></span>Disponibili</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; background: #C9A94A; display: inline-block"></span>Fuori sede</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; background: #8A2A1E; display: inline-block"></span>In riparazione</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section style="flex: 3 1 460px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; display: flex; flex-direction: column">
+<div style="display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #E4DFD0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5A52; font-weight: 600"><span style="flex: 2.2">Articolo</span><span style="flex: 2.4">Disponibilità</span><span style="flex: 1; text-align: right">Totale</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<button type="button" onClick="{{r.pick}}" style="cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; padding: 14px 20px; border: 0; border-bottom: 1px solid #EFEBDD; border-left: 3px solid {{r.line}}; background: {{r.bg}}; font-family: 'Inter', sans-serif; font-size: 14px; color: #0E0E0E; width: 100%; box-sizing: border-box">
+<span style="flex: 2.2; display: flex; flex-direction: column; gap: 3px"><span style="font-weight: 600">{{r.name}}</span><span style="color: #5C5A52; font-size: 12px">{{r.code}} · {{r.cat}}</span></span>
+<span style="flex: 2.4; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; height: 8px; background: #ECE8DA"><span style="width: {{r.pAvail}}; background: #2F5D2A"></span><span style="width: {{r.pOut}}; background: #C9A94A"></span><span style="width: {{r.pRep}}; background: #8A2A1E"></span></span><span style="font-size: 12px; color: #5C5A52">{{r.avail}} disponibili</span></span>
+<span style="flex: 1; text-align: right; font-weight: 600">{{r.tot}}</span>
+</button>
+</sc-for>
+</section>
+
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 22px">{{sel.name}}</span>
+<span style="font-size: 14px; color: #5C5A52">{{sel.code}} · {{sel.cat}}</span>
+</div>
+<div style="display: flex; gap: 12px">
+<div style="flex: 1; border: 1px solid #E4DFD0; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 24px; color: #2F5D2A">{{sel.avail}}</span><span style="font-size: 12px; color: #5C5A52">Disponibili</span></div>
+<div style="flex: 1; border: 1px solid #E4DFD0; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 24px; color: #86691B">{{sel.out}}</span><span style="font-size: 12px; color: #5C5A52">Fuori sede</span></div>
+<div style="flex: 1; border: 1px solid #E4DFD0; padding: 14px; display: flex; flex-direction: column; gap: 4px"><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 24px; color: #8A2A1E">{{sel.rep}}</span><span style="font-size: 12px; color: #5C5A52">Riparazione</span></div>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding-bottom: 14px; border-bottom: 1px solid #E4DFD0"><span style="color: #5C5A52">Posizione</span><span>[Scaffale / zona magazzino]</span></div>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; background: #F7F5EF; border: 1px solid #E4DFD0; padding: 16px">
+<label for="nm" style="font-size: 13px; font-weight: 600">Nome articolo</label>
+<input id="nm" type="text" value="{{sel.name}}" onInput="{{rename}}" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{plus}}" style="cursor: pointer; flex: 1 1 120px; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; border-radius: 2px">+ 1 pezzo</button>
+<button type="button" onClick="{{minus}}" style="cursor: pointer; flex: 1 1 120px; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; border-radius: 2px">− 1 pezzo</button>
+<button type="button" onClick="{{rep}}" style="cursor: pointer; flex: 1 1 120px; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; border-radius: 2px">1 in riparazione</button>
+<button type="button" onClick="{{fix}}" style="cursor: pointer; flex: 1 1 120px; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; border-radius: 2px">1 riparato</button>
+</div>
+</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase">Ultimi movimenti</span>
+<sc-for list="{{sel.moves}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px"><span>{{m.t}}</span><span style="color: #5C5A52">{{m.d}}</span></div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="cursor: pointer; flex: 1 1 120px; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{out}}">Registra uscita</button>
+<button type="button" style="cursor: pointer; flex: 1 1 120px; border: 1px solid #0E0E0E; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{back}}">Registra rientro</button>
+<button type="button" style="cursor: pointer; flex: 1 1 100%; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{toggleEdit}}">{{editLabel}}</button>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { cat: 'Tutti', selected: 'AUD-004', items: null, q: '', toast: '', editing: false, moves: {} };
+}
+renderVals() {
+const base = this.state.items || [
+{ code: 'AUD-001', name: 'Line array compatto', cat: 'Audio', tot: 8, out: 4, rep: 0 },
+{ code: 'AUD-002', name: 'Cassa attiva', cat: 'Audio', tot: 12, out: 4, rep: 1 },
+{ code: 'AUD-003', name: 'Mixer digitale', cat: 'Audio', tot: 3, out: 2, rep: 0 },
+{ code: 'AUD-004', name: 'Radiomicrofoni', cat: 'Audio', tot: 8, out: 6, rep: 0 },
+{ code: 'LUC-001', name: 'Testa mobile LED', cat: 'Luci', tot: 12, out: 8, rep: 0 },
+{ code: 'LUC-002', name: 'Proiettore LED', cat: 'Luci', tot: 24, out: 12, rep: 2 },
+{ code: 'LUC-003', name: 'Consolle luci', cat: 'Luci', tot: 3, out: 2, rep: 0 },
+{ code: 'VID-001', name: 'Videoproiettore', cat: 'Video', tot: 4, out: 1, rep: 1 },
+{ code: 'VID-002', name: 'Schermo LED modulare', cat: 'Video', tot: 20, out: 0, rep: 0 },
+{ code: 'STR-001', name: 'Palco modulare', cat: 'Strutture e arredi', tot: 30, out: 12, rep: 0 },
+{ code: 'CAV-001', name: 'Cavi XLR', cat: 'Cavi e accessori', tot: 60, out: 50, rep: 0 }
+];
+const data = base.map((i) => ({ ...i, avail: i.tot - i.out - i.rep }));
+const pct = (n, t) => Math.round((n / t) * 100) + '%';
+const c = this.state.cat;
+const st = this.state;
+const term = (st.q || '').toLowerCase();
+const sel = data.find((i) => i.code === this.state.selected) || data[0];
+const names = ['Tutti', 'Audio', 'Luci', 'Video', 'Strutture e arredi', 'Cavi e accessori'];
+const say = (m) => {
+this.setState({ toast: m });
+setTimeout(() => this.setState({ toast: '' }), 2500);
+};
+const upd = (fn) => base.map((i) => (i.code === sel.code ? fn(i) : i));
+const change = (fn, text) => {
+const moves = { ...st.moves };
+moves[sel.code] = [{ t: text, d: 'Oggi' }].concat(st.moves[sel.code] || []);
+this.setState({ items: upd(fn), moves: moves });
+};
+return {
+toast: st.toast,
+editing: st.editing,
+editLabel: st.editing ? 'Fine modifica' : 'Modifica scheda',
+toggleEdit: () => this.setState({ editing: !st.editing }),
+onSearch: (e) => this.setState({ q: e.target.value }),
+rename: (e) => this.setState({ items: upd((i) => ({ ...i, name: e.target.value })) }),
+addItem: () => {
+const code = 'NEW-' + String(base.length + 1).padStart(3, '0');
+const item = { code: code, name: 'Nuovo articolo', cat: c === 'Tutti' ? 'Audio' : c, tot: 1, out: 0, rep: 0 };
+this.setState({ items: base.concat([item]), selected: code, editing: true, cat: 'Tutti', q: '' });
+say('Articolo aggiunto: rinominalo nella scheda');
+},
+out: () => {
+if (sel.avail <= 0) { say('Nessun pezzo disponibile'); return; }
+change((i) => ({ ...i, out: i.out + 1 }), 'Uscita · 1 pezzo');
+say('Uscita registrata: ' + sel.name);
+},
+back: () => {
+if (sel.out <= 0) { say('Nessun pezzo fuori sede'); return; }
+change((i) => ({ ...i, out: i.out - 1 }), 'Rientro · 1 pezzo');
+say('Rientro registrato: ' + sel.name);
+},
+plus: () => { change((i) => ({ ...i, tot: i.tot + 1 }), 'Carico · 1 pezzo'); say('Pezzo aggiunto'); },
+minus: () => {
+if (sel.avail <= 0) { say('Nessun pezzo libero da rimuovere'); return; }
+change((i) => ({ ...i, tot: i.tot - 1 }), 'Scarico · 1 pezzo');
+say('Pezzo rimosso');
+},
+rep: () => {
+if (sel.avail <= 0) { say('Nessun pezzo disponibile'); return; }
+change((i) => ({ ...i, rep: i.rep + 1 }), 'In riparazione · 1 pezzo');
+say('Inviato in riparazione');
+},
+fix: () => {
+if (sel.rep <= 0) { say('Nessun pezzo in riparazione'); return; }
+change((i) => ({ ...i, rep: i.rep - 1 }), 'Rientro da riparazione · 1 pezzo');
+say('Pezzo riparato');
+},
+tabs: names.map((n) => ({
+label: n,
+bg: n === c ? '#0E0E0E' : '#FFFFFF',
+fg: n === c ? '#FFFFFF' : '#0E0E0E',
+border: n === c ? '#0E0E0E' : '#CFC9B6',
+pick: () => this.setState({ cat: n })
+})),
+rows: data.filter((i) => (c === 'Tutti' || i.cat === c) && (!term || (i.name + ' ' + i.code).toLowerCase().indexOf(term) >= 0)).map((i) => ({
+name: i.name,
+code: i.code,
+cat: i.cat,
+tot: i.tot,
+avail: i.avail,
+pAvail: pct(i.avail, i.tot),
+pOut: pct(i.out, i.tot),
+pRep: pct(i.rep, i.tot),
+bg: i.code === sel.code ? '#F7F5EF' : '#FFFFFF',
+line: i.code === sel.code ? '#C9A94A' : 'transparent',
+pick: () => this.setState({ selected: i.code, editing: false })
+})),
+sel: {
+name: sel.name,
+code: sel.code,
+cat: sel.cat,
+avail: sel.avail,
+out: sel.out,
+rep: sel.rep,
+moves: (st.moves[sel.code] || []).concat([{ t: 'Uscita · Convegno aziendale', d: '27 nov' }, { t: 'Rientro · Cena di gala', d: '20 nov' }, { t: 'Controllo e manutenzione', d: '15 nov' }]).slice(0, 4)
+}
+};
+}
+}
+</script>
+</body>
+</html>

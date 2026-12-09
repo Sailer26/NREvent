@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Richiesta preventivo — NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF">
+<dc-import name="SiteNav" active="catalog" hint-size="100%,76px"></dc-import>
+
+<section style="background: #0E0E0E; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 20px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #C9A94A">Richiesta preventivo</span>
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.08; letter-spacing: -0.015em; max-width: 800px">Raccontaci il tuo evento.</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C7BE; max-width: 640px">Compila il modulo: ti rispondiamo con un preventivo dettagliato. La richiesta non è vincolante.</p>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 96px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+
+<form style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 40px" onSubmit="{{submit}}">
+
+<sc-if value="{{doneRef}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #FFFFFF; border: 1px solid #C9A94A; border-left: 4px solid #C9A94A; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 20px">Richiesta {{doneRef}} inviata</span>
+<span style="font-size: 15px; line-height: 1.6; color: #5C5A52">Grazie. Ti risponderemo al più presto all'indirizzo {{doneEmail}}.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #F5DCD8; border-left: 4px solid #8A2A1E; padding: 16px 20px; font-size: 15px; color: #5E1B12">Controlla i campi evidenziati prima di inviare la richiesta.</div>
+</sc-if>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<legend style="padding: 0; margin-bottom: 20px; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 22px">1. L'evento</legend>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="tipo" style="font-size: 13px; font-weight: 600">Tipo di evento</label>
+<select id="tipo" value="{{tipo}}" onChange="{{onTipo}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px"><option value="Congresso o convegno">Congresso o convegno</option><option value="Concerto o spettacolo">Concerto o spettacolo</option><option value="Evento aziendale">Evento aziendale</option><option value="Matrimonio o festa privata">Matrimonio o festa privata</option><option value="Fiera o stand">Fiera o stand</option><option value="Altro">Altro</option></select></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<sc-for list="{{eventFields}}" as="f" hint-placeholder-count="4">
+<div style="flex: 1 1 {{f.basis}}; display: flex; flex-direction: column; gap: 6px">
+<label for="{{f.id}}" style="font-size: 13px; font-weight: 600">{{f.label}}</label>
+<input id="{{f.id}}" type="{{f.type}}" value="{{f.value}}" placeholder="{{f.ph}}" onInput="{{f.onInput}}" aria-invalid="{{f.invalid}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{f.border}}; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px">
+<sc-if value="{{f.error}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A2A1E">{{f.error}}</span></sc-if>
+</div>
+</sc-for>
+</div>
+</fieldset>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<legend style="padding: 0; margin-bottom: 20px; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 22px">2. Di cosa hai bisogno</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{svc}}" as="s" hint-placeholder-count="6">
+<label style="flex: 1 1 240px; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; background: {{s.bg}}; border: 1px solid {{s.border}}; border-radius: 2px; font-size: 15px; cursor: pointer"><input type="checkbox" checked="{{s.checked}}" onChange="{{s.toggle}}" style="width: 20px; height: 20px; accent-color: #C9A94A">{{s.label}}</label>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px"><label for="note" style="font-size: 13px; font-weight: 600">Descrizione e richieste particolari</label>
+<textarea id="note" rows="5" value="{{note}}" onInput="{{onNote}}" placeholder="Programma, esigenze tecniche, vincoli di orario o di accesso" style="box-sizing: border-box; padding: 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px; resize: vertical"></textarea></div>
+<sc-if value="{{err.items}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A2A1E">{{err.items}}</span></sc-if>
+</fieldset>
+
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<legend style="padding: 0; margin-bottom: 20px; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 22px">3. I tuoi dati</legend>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<sc-for list="{{contactFields}}" as="f" hint-placeholder-count="4">
+<div style="flex: 1 1 {{f.basis}}; display: flex; flex-direction: column; gap: 6px">
+<label for="{{f.id}}" style="font-size: 13px; font-weight: 600">{{f.label}}</label>
+<input id="{{f.id}}" type="{{f.type}}" value="{{f.value}}" placeholder="{{f.ph}}" onInput="{{f.onInput}}" aria-invalid="{{f.invalid}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{f.border}}; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px">
+<sc-if value="{{f.error}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A2A1E">{{f.error}}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<label style="display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.5; color: #5C5A52; cursor: pointer"><input type="checkbox" checked="{{consent}}" onChange="{{onConsent}}" style="width: 20px; height: 20px; margin: 0; flex: none; accent-color: #C9A94A">Ho letto l'informativa sulla privacy e acconsento al trattamento dei dati per rispondere alla richiesta.</label>
+<sc-if value="{{err.consent}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A2A1E">{{err.consent}}</span></sc-if>
+</fieldset>
+
+<button type="submit" style="cursor: pointer; align-self: flex-start; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 36px; min-height: 56px; border-radius: 2px">Invia richiesta</button>
+</form>
+
+<aside style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase">Articoli selezionati</span>
+<sc-if value="{{noItems}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; line-height: 1.6; color: #5C5A52">Nessun articolo selezionato. Aggiungine dal menu qui sotto o dal catalogo.</span></sc-if>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid #E4DFD0">
+<span style="font-size: 15px; font-weight: 600">{{it.name}}</span>
+<div style="display: flex; align-items: center; gap: 6px">
+<button type="button" aria-label="Diminuisci quantità" onClick="{{it.minus}}" style="cursor: pointer; width: 44px; height: 44px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-size: 18px">−</button>
+<span style="min-width: 36px; text-align: center; font-weight: 600">{{it.qty}}</span>
+<button type="button" aria-label="Aumenta quantità" onClick="{{it.plus}}" style="cursor: pointer; width: 44px; height: 44px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-size: 18px">+</button>
+<button type="button" onClick="{{it.remove}}" style="cursor: pointer; margin-left: auto; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: #8A2A1E; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600">Rimuovi</button>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<label for="add" style="font-size: 13px; font-weight: 600">Aggiungi un articolo</label>
+<select id="add" value="{{pick}}" onChange="{{onPick}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px"><sc-for list="{{opts}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}">{{o.v}}</option></sc-for></select>
+<button type="button" onClick="{{addItem}}" style="cursor: pointer; border: 1px solid #0E0E0E; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px">Aggiungi</button>
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 14px; padding-top: 4px"><span style="color: #5C5A52">Giorni di noleggio</span><span style="font-weight: 600">{{days}}</span></div>
+<a href="Catalogo.dc.html" style="color: #0E0E0E; font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 2px solid #C9A94A; padding: 4px 0; align-self: flex-start">Sfoglia il catalogo</a>
+<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5C5A52">Il preventivo include prezzi, trasporto e montaggio.</p>
+</aside>
+
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+let cart = null;
+try { cart = JSON.parse(window.localStorage.getItem('nr_cart') || 'null'); } catch (e) { cart = null; }
+let items = [{ name: 'Line array compatto', qty: 1 }, { name: 'Mixer digitale', qty: 1 }, { name: 'Radiomicrofoni', qty: 4 }];
+if (cart && Object.keys(cart).length) {
+items = Object.keys(cart).map((k) => ({ name: cart[k].name, qty: cart[k].qty || 1 }));
+}
+this.state = {
+items: items,
+f: { tipo: 'Congresso o convegno', luogo: '', da: '', a: '', pers: '', note: '', nome: '', az: '', em: '', tel: '' },
+svc: {},
+consent: false,
+tried: false,
+done: null,
+pick: ''
+};
+}
+renderVals() {
+const st = this.state;
+const f = st.f;
+const CATALOG = ['Line array compatto', 'Cassa attiva', 'Mixer digitale', 'Radiomicrofoni', 'Testa mobile LED', 'Proiettore LED', 'Consolle luci', 'Videoproiettore', 'Schermo LED modulare', 'Palco modulare', 'Tensostruttura', 'Tavoli e sedute'];
+const SVC = ['Noleggio attrezzature', 'Trasporto e montaggio', 'Tecnico in sala', 'Traduzione simultanea', 'Strutture e arredi', "Progettazione dell'evento"];
+const setF = (k) => (e) => this.setState({ f: { ...this.state.f, [k]: e.target.value } });
+const saveCart = (items) => {
+const cart = {};
+items.forEach((x, i) => { cart['i' + i] = { name: x.name, qty: x.qty }; });
+try { window.localStorage.setItem('nr_cart', JSON.stringify(cart)); } catch (e) {}
+};
+const setItems = (items) => { saveCart(items); this.setState({ items: items }); };
+const days = (() => {
+if (!f.da) return 1;
+const a = new Date(f.da);
+const b = new Date(f.a || f.da);
+const d = Math.round((b - a) / 86400000) + 1;
+return isNaN(d) || d < 1 ? 1 : d;
+})();
+const t = st.tried;
+const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.em);
+const noItems = st.items.length === 0 && !f.note.trim();
+const err = {
+nome: t && !f.nome.trim() ? 'Inserisci nome e cognome' : '',
+em: t && !emailOk ? 'Inserisci un indirizzo email valido' : '',
+da: t && !f.da ? 'Indica la data di inizio' : '',
+a: f.da && f.a && f.a < f.da ? 'La data di fine precede quella di inizio' : '',
+consent: t && !st.consent ? 'Il consenso è necessario per inviare la richiesta' : '',
+items: t && noItems ? 'Aggiungi almeno un articolo oppure descrivi le esigenze nelle note' : ''
+};
+const field = (id, label, type, ph, basis, key) => ({
+id: id,
+label: label,
+type: type,
+ph: ph,
+basis: basis,
+value: f[id],
+onInput: setF(id),
+error: key ? err[key] : '',
+invalid: !!(key && err[key]),
+border: key && err[key] ? '#8A2A1E' : '#CFC9B6'
+});
+const fmtDate = (s) => (s ? s.split('-').reverse().join('.') : '');
+const pick = st.pick || CATALOG[0];
+return {
+doneRef: st.done ? st.done.ref : '',
+doneEmail: st.done ? st.done.email : '',
+showErr: t && (!!err.nome || !!err.em || !!err.da || !!err.consent || !!err.items),
+err: err,
+tipo: f.tipo,
+note: f.note,
+consent: st.consent,
+days: days,
+noItems: st.items.length === 0,
+onTipo: setF('tipo'),
+onNote: setF('note'),
+onConsent: () => this.setState({ consent: !this.state.consent }),
+onPick: (e) => this.setState({ pick: e.target.value }),
+pick: pick,
+opts: CATALOG.map((n) => ({ v: n })),
+eventFields: [
+field('luogo', 'Luogo', 'text', 'Località e sede', '240px', null),
+field('da', 'Data inizio', 'date', '', '160px', 'da'),
+field('a', 'Data fine', 'date', '', '160px', 'a'),
+field('pers', 'Persone attese', 'text', '0', '160px', null)
+],
+contactFields: [
+field('nome', 'Nome e cognome', 'text', '', '240px', 'nome'),
+field('az', 'Azienda o associazione', 'text', '', '240px', null),
+field('em', 'Email', 'text', 'nome@dominio.ch', '240px', 'em'),
+field('tel', 'Telefono', 'tel', '', '240px', null)
+],
+svc: SVC.map((l) => {
+const on = !!st.svc[l];
+return {
+label: l,
+checked: on,
+bg: on ? '#F6EBC7' : '#FFFFFF',
+border: on ? '#C9A94A' : '#CFC9B6',
+toggle: () => this.setState({ svc: { ...this.state.svc, [l]: !this.state.svc[l] } })
+};
+}),
+items: st.items.map((it, idx) => ({
+name: it.name,
+qty: it.qty,
+plus: () => setItems(this.state.items.map((x, j) => (j === idx ? { ...x, qty: x.qty + 1 } : x))),
+minus: () => setItems(this.state.items.map((x, j) => (j === idx ? { ...x, qty: Math.max(1, x.qty - 1) } : x))),
+remove: () => setItems(this.state.items.filter((x, j) => j !== idx))
+})),
+addItem: () => {
+const cur = this.state.items;
+const has = cur.some((x) => x.name === pick);
+setItems(has ? cur.map((x) => (x.name === pick ? { ...x, qty: x.qty + 1 } : x)) : cur.concat([{ name: pick, qty: 1 }]));
+},
+submit: (e) => {
+if (e && e.preventDefault) e.preventDefault();
+const bad = !f.nome.trim() || !emailOk || !f.da || !st.consent || noItems || !!err.a;
+if (bad) { this.setState({ tried: true }); return; }
+let reqs = [];
+try { reqs = JSON.parse(window.localStorage.getItem('nr_requests') || '[]') || []; } catch (x) { reqs = []; }
+const ref = 'RQ-2026-' + String(reqs.length + 47).padStart(3, '0');
+reqs.push({
+ref: ref,
+client: f.az.trim() || f.nome.trim(),
+event: f.tipo,
+date: fmtDate(f.da) + (f.a ? ' → ' + fmtDate(f.a) : ''),
+days: days,
+items: st.items.map((i) => ({ name: i.name, qty: i.qty }))
+});
+try {
+window.localStorage.setItem('nr_requests', JSON.stringify(reqs));
+window.localStorage.removeItem('nr_cart');
+} catch (x) {}
+this.setState({
+done: { ref: ref, email: f.em },
+tried: false,
+items: [],
+svc: {},
+consent: false,
+f: { tipo: 'Congresso o convegno', luogo: '', da: '', a: '', pers: '', note: '', nome: '', az: '', em: '', tel: '' }
+});
+}
+};
+}
+}
+</script>
+</body>
+</html>

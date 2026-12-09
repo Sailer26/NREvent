@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Dashboard — Admin NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF; display: flex; flex-wrap: wrap; min-height: 100vh">
+
+<div style="flex: 0 0 260px; max-width: 100%; align-self: stretch; background: #0E0E0E">
+<dc-import name="AdminSide" active="dashboard" hint-size="260px,100%"></dc-import>
+</div>
+
+<main style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 36px 40px 64px; display: flex; flex-direction: column; gap: 32px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 32px; letter-spacing: -0.01em">Dashboard</h1>
+<span style="font-size: 14px; color: #5C5A52">Panoramica di preventivi, noleggi, fatture e magazzino</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6B5210; background: #F6EBC7; padding: 8px 12px; border-radius: 2px">Dati di esempio</span>
+<a href="Admin-Preventivi.dc.html" style="text-decoration: none; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 22px; min-height: 44px; display: flex; align-items: center; border-radius: 2px">Nuovo preventivo</a>
+</div>
+</header>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #0E0E0E; color: #FFFFFF; border-left: 4px solid #C9A94A; padding: 14px 18px; font-size: 14px">{{toast}}</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<a href="Admin-Preventivi.dc.html" style="flex: 1 1 200px; min-width: 0; text-decoration: none; color: #0E0E0E; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5C5A52">Noleggi in attesa di conferma</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">{{kpi.pending}}</span>
+<span style="font-size: 13px; color: #86691B; font-weight: 600">Apri i preventivi</span>
+</a>
+<a href="Admin-Fatture.dc.html" style="flex: 1 1 200px; min-width: 0; text-decoration: none; color: #0E0E0E; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5C5A52">Da fatturare</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">CHF 12'400</span>
+<span style="font-size: 13px; color: #86691B; font-weight: 600">Apri le fatture</span>
+</a>
+<a href="Admin-Fatture.dc.html" style="flex: 1 1 200px; min-width: 0; text-decoration: none; color: #0E0E0E; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #8A2A1E; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5C5A52">Fatture scadute</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">{{kpi.late}}</span>
+<span style="font-size: 13px; color: #8A2A1E; font-weight: 600">{{kpi.lateAmount}} da incassare</span>
+</a>
+<a href="Admin-Magazzino.dc.html" style="flex: 1 1 200px; min-width: 0; text-decoration: none; color: #0E0E0E; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #5C5A52">Articoli fuori sede</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 34px; line-height: 1">37</span>
+<span style="font-size: 13px; color: #86691B; font-weight: 600">Apri il magazzino</span>
+</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section style="flex: 2 1 480px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Prossimi noleggi</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button type="button" onClick="{{t.pick}}" style="cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 2px; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 560px; display: flex; flex-direction: column">
+<div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #E4DFD0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5A52; font-weight: 600"><span style="flex: 2">Evento</span><span style="flex: 2">Cliente</span><span style="flex: 1.2">Date</span><span style="flex: 1.2">Stato</span><span style="flex: 1.4; text-align: right">Azione</span></div>
+<sc-for list="{{rentals}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EFEBDD; font-size: 14px; min-height: 52px">
+<span style="flex: 2; font-weight: 600">{{r.event}}</span>
+<span style="flex: 2; color: #5C5A52">{{r.client}}</span>
+<span style="flex: 1.2">{{r.date}}</span>
+<span style="flex: 1.2"><span style="display: inline-block; background: {{r.chipBg}}; color: {{r.chipFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 2px">{{r.status}}</span></span>
+<span style="flex: 1.4; display: flex; justify-content: flex-end"><sc-if value="{{r.canConfirm}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{r.confirm}}" style="cursor: pointer; border: 1px solid #0E0E0E; background: #FFFFFF; color: #0E0E0E; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 2px">Conferma</button></sc-if></span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 300px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Fatturato</h2>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ranges}}" as="g" hint-placeholder-count="2">
+<button type="button" onClick="{{g.pick}}" style="cursor: pointer; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 2px; background: {{g.bg}}; color: {{g.fg}}; border: 1px solid {{g.border}}">{{g.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: flex-end; gap: 8px; height: 210px; padding-top: 8px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="6">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%"><span style="font-size: 12px; font-weight: 600">{{b.v}}</span><div style="width: 100%; height: {{b.h}}; background: {{b.bg}}"></div><span style="font-size: 12px; color: #5C5A52">{{b.m}}</span></div>
+</sc-for>
+</div>
+<span style="font-size: 12px; color: #5C5A52">Migliaia di CHF. L'ultimo mese è in corso.</span>
+</section>
+
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Magazzino: da controllare</h2>
+<a href="Admin-Magazzino.dc.html" style="font-size: 14px; font-weight: 600; color: #86691B; text-decoration: none">Apri</a>
+</div>
+<sc-for list="{{stock}}" as="s" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">{{s.name}}</span><span style="color: #5C5A52">{{s.avail}} di {{s.tot}} disponibili</span></div><div style="height: 6px; background: #ECE8DA"><div style="width: {{s.pct}}; height: 6px; background: {{s.color}}"></div></div></div>
+</sc-for>
+</section>
+
+<section style="flex: 1 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px">Da fare</h2>
+<span style="font-size: 14px; color: #5C5A52">{{todoCount}}</span>
+</div>
+<sc-for list="{{todos}}" as="t" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid #EFEBDD">
+<button type="button" role="checkbox" aria-checked="{{t.done}}" aria-label="Segna come fatto" onClick="{{t.toggle}}" style="cursor: pointer; flex: none; width: 44px; height: 44px; border: 1px solid #CFC9B6; background: {{t.boxBg}}; border-radius: 2px; font-size: 18px; color: #0E0E0E">{{t.mark}}</button>
+<span style="flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; color: {{t.color}}; text-decoration: {{t.deco}}">{{t.text}}</span>
+<span style="font-size: 14px; font-weight: 600; color: {{t.amountColor}}">{{t.amount}}</span>
+</div>
+</sc-for>
+</section>
+
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { filter: 'Tutti', range: 6, rentals: null, done: {}, toast: '' };
+}
+renderVals() {
+const st = this.state;
+const chip = {
+Confermato: { bg: '#E3EDDF', fg: '#2F5D2A' },
+'In attesa': { bg: '#F6EBC7', fg: '#6B5210' }
+};
+const base = st.rentals || [
+{ id: 'r1', event: 'Convegno aziendale', client: 'Cliente A SA', date: '27–28 nov', status: 'Confermato' },
+{ id: 'r2', event: 'Concerto di Natale', client: 'Associazione B', date: '4 dic', status: 'Confermato' },
+{ id: 'r3', event: 'Cena di gala', client: 'Hotel C', date: '12 dic', status: 'In attesa' },
+{ id: 'r4', event: 'Assemblea annuale', client: 'Cliente D', date: '18–19 dic', status: 'In attesa' },
+{ id: 'r5', event: 'Serata di Capodanno', client: 'Locale E', date: '31 dic', status: 'Confermato' }
+];
+const chf = (n) => 'CHF ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+const say = (m) => {
+this.setState({ toast: m });
+setTimeout(() => this.setState({ toast: '' }), 2500);
+};
+const f = st.filter;
+const todosAll = [
+{ id: 't1', text: 'Sollecitare fattura scaduta — Cliente F', amount: 1800, late: true },
+{ id: 't2', text: 'Sollecitare fattura scaduta — Cliente G', amount: 1350, late: true },
+{ id: 't3', text: 'Richiamare il cliente: preventivo senza risposta da 10 giorni', amount: 0, late: false },
+{ id: 't4', text: 'Rientro attrezzature — Convegno aziendale (29 nov)', amount: 0, late: false }
+];
+const lateOpen = todosAll.filter((t) => t.late && !st.done[t.id]);
+const months = ['Dic', 'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov'];
+const vals = [20, 17, 14, 16, 19, 22, 18, 24, 15, 21, 27, 19];
+const n = st.range;
+const vv = vals.slice(vals.length - n);
+const mm = months.slice(months.length - n);
+const max = Math.max.apply(null, vv);
+const stock = [
+{ name: 'Radiomicrofoni', avail: 2, tot: 8 },
+{ name: 'Teste mobili LED', avail: 4, tot: 12 },
+{ name: 'Cavi XLR', avail: 10, tot: 60 }
+];
+const open = todosAll.filter((t) => !st.done[t.id]).length;
+return {
+toast: st.toast,
+kpi: {
+pending: base.filter((r) => r.status === 'In attesa').length,
+late: lateOpen.length,
+lateAmount: chf(lateOpen.reduce((s, t) => s + t.amount, 0))
+},
+tabs: ['Tutti', 'Confermato', 'In attesa'].map((l) => ({
+label: l,
+bg: l === f ? '#0E0E0E' : '#FFFFFF',
+fg: l === f ? '#FFFFFF' : '#0E0E0E',
+border: l === f ? '#0E0E0E' : '#CFC9B6',
+pick: () => this.setState({ filter: l })
+})),
+rentals: base.filter((r) => f === 'Tutti' || r.status === f).map((r) => ({
+event: r.event,
+client: r.client,
+date: r.date,
+status: r.status,
+chipBg: chip[r.status].bg,
+chipFg: chip[r.status].fg,
+canConfirm: r.status === 'In attesa',
+confirm: () => {
+this.setState({ rentals: base.map((x) => (x.id === r.id ? { ...x, status: 'Confermato' } : x)) });
+say('Noleggio confermato: ' + r.event);
+}
+})),
+ranges: [6, 12].map((k) => ({
+label: k + ' mesi',
+bg: k === n ? '#0E0E0E' : '#FFFFFF',
+fg: k === n ? '#FFFFFF' : '#0E0E0E',
+border: k === n ? '#0E0E0E' : '#CFC9B6',
+pick: () => this.setState({ range: k })
+})),
+bars: vv.map((v, i) => ({
+v: v,
+m: mm[i],
+h: Math.round((v / max) * 150) + 'px',
+bg: i === vv.length - 1 ? '#C9A94A' : '#0E0E0E'
+})),
+stock: stock.map((s) => {
+const p = s.avail / s.tot;
+return { name: s.name, avail: s.avail, tot: s.tot, pct: Math.round(p * 100) + '%', color: p < 0.3 ? '#8A2A1E' : '#C9A94A' };
+}),
+todoCount: open === 0 ? 'Tutto fatto' : open + ' da fare',
+todos: todosAll.map((t) => {
+const d = !!st.done[t.id];
+return {
+text: t.text,
+amount: t.amount ? chf(t.amount) : '',
+amountColor: d ? '#5C5A52' : '#8A2A1E',
+done: d,
+mark: d ? '✓' : '',
+boxBg: d ? '#C9A94A' : '#FFFFFF',
+color: d ? '#5C5A52' : '#0E0E0E',
+deco: d ? 'line-through' : 'none',
+toggle: () => this.setState({ done: { ...st.done, [t.id]: !d } })
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>

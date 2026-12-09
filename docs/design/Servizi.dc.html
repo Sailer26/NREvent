@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Servizi — NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF">
+<dc-import name="SiteNav" active="services" hint-size="100%,76px"></dc-import>
+
+<section style="background: #0E0E0E; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 24px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #C9A94A">Servizi</span>
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.08; letter-spacing: -0.015em; max-width: 880px">Tutto quello che serve a un evento, in un'unica impresa.</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #C9C7BE; max-width: 680px">Dalla tecnica di palco alle strutture, dal noleggio alla formazione. Scegli un servizio o affidaci l'evento chiavi in mano.</p>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px">
+<span style="font-size: 14px; color: #5C5A52">{{summary}}</span>
+<button type="button" onClick="{{toggleAll}}" style="cursor: pointer; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 2px; background: #FFFFFF; color: #0E0E0E; border: 1px solid #0E0E0E">{{allLabel}}</button>
+</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{services}}" as="s" hint-placeholder-count="7">
+<div style="border-bottom: 1px solid #E4DFD0; padding: 36px 0; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px 64px; align-items: flex-start">
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.2em; color: #86691B">{{s.n}}</span>
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.15">{{s.title}}</h2>
+</div>
+<div style="flex: 2 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 16px; line-height: 1.7; color: #5C5A52">{{s.text}}</p>
+<span style="font-size: 14px">{{s.tags}}</span>
+<button type="button" aria-expanded="{{s.open}}" onClick="{{s.toggle}}" style="cursor: pointer; align-self: flex-start; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 2px; background: {{s.btnBg}}; color: {{s.btnFg}}; border: 1px solid #0E0E0E">{{s.btnLabel}}</button>
+</div>
+</div>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E4DFD0; border-left: 4px solid #C9A94A; padding: 24px; display: flex; flex-wrap: wrap; gap: 20px 40px; align-items: center; justify-content: space-between">
+<p style="margin: 0; flex: 1 1 360px; font-size: 15px; line-height: 1.7; color: #5C5A52">{{s.more}}</p>
+<a href="{{s.href}}" style="text-decoration: none; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 22px; min-height: 48px; display: flex; align-items: center; border-radius: 2px">{{s.cta}}</a>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="background: #0E0E0E; color: #FFFFFF; margin-top: 48px">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 640px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 34px; line-height: 1.12">Non sai da dove cominciare?</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C7BE">Descrivici l'evento: ti proponiamo la configurazione tecnica più adatta.</p>
+</div>
+<a href="Preventivo.dc.html" style="text-decoration: none; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 32px; min-height: 56px; display: flex; align-items: center; border-radius: 2px">Richiedi un preventivo</a>
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { open: {} };
+}
+renderVals() {
+const st = this.state;
+const defs = [
+{ id: 's1', title: 'Allestimenti tecnici per spettacoli', text: "Progettiamo e realizziamo l'impianto tecnico di concerti, spettacoli teatrali e serate: palco, regia audio e luci, video e personale di sala.", tags: 'Palco · Audio · Luci · Video · Regia', more: 'Dal sopralluogo allo smontaggio: pianta tecnica, scheda di produzione, montaggio, assistenza durante lo spettacolo e rientro del materiale.', href: 'Preventivo.dc.html', cta: 'Richiedi un preventivo' },
+{ id: 's2', title: 'Tecnica congressuale e traduzione simultanea', text: 'Audio, proiezione e registrazione per convegni, assemblee e conferenze. Impianti per traduzione simultanea con cabine, console interpreti e ricevitori.', tags: 'Microfoni · Proiezione · Cabine · Ricevitori', more: 'Configurazioni per sale di ogni dimensione, con tecnico in sala per tutta la durata dell\'evento e supporto ai relatori.', href: 'Preventivo.dc.html', cta: 'Richiedi un preventivo' },
+{ id: 's3', title: 'Noleggio, vendita e montaggio audiovisivo', text: 'Apparecchi audiovisivi e multimediali per cinema, stand, teatri, ristoranti e alberghi. Applicazioni audio, luci e video per industrie, abitazioni, locali di divertimento ed eventi.', tags: 'Noleggio · Vendita · Montaggio', more: 'Scegli dal catalogo singoli articoli o kit già pronti. Trasporto, montaggio e assistenza sono disponibili su richiesta.', href: 'Catalogo.dc.html', cta: 'Vai al catalogo' },
+{ id: 's4', title: 'Elettronica ed elettrotecnica', text: "Riparazione di apparecchi elettronici, vendita all'ingrosso di materiale elettronico, vendita e montaggio di altri materiali e apparecchi elettrici.", tags: 'Riparazioni · Ingrosso · Montaggio', more: 'Un laboratorio per riparazioni e manutenzione, e un servizio di fornitura per installatori e rivenditori.', href: 'Contatti.dc.html', cta: 'Contattaci' },
+{ id: 's5', title: 'Capannoni, tensostrutture e arredi', text: 'Acquisto, vendita e noleggio di capannoni mobili e non, e di arredi. Progettazione, fabbricazione e vendita di prefabbricati e tensostrutture.', tags: 'Capannoni · Tensostrutture · Prefabbricati · Arredi', more: "Coperture e spazi per eventi all'aperto, fiere e manifestazioni, con progettazione su misura e montaggio.", href: 'Preventivo.dc.html', cta: 'Richiedi un preventivo' },
+{ id: 's6', title: 'Eventi musicali, formazione e sale multiuso', text: 'Sosteniamo attività ed eventi musicali, formiamo personale specializzato nella tecnica e nella gestione dello spettacolo e gestiamo sale multiuso.', tags: 'Musica · Corsi tecnici · Gestione sale', more: 'Percorsi di formazione per tecnici audio, luci e palco, e gestione completa di sale multiuso per eventi e prove.', href: 'Contatti.dc.html', cta: 'Chiedi informazioni' },
+{ id: 's7', title: 'Comunicazione e ufficio stampa', text: 'Comunicazione e ufficio stampa per eventi: dal comunicato al materiale promozionale. Importazione ed esportazione di prodotti del settore.', tags: 'Stampa · Comunicazione · Import/export', more: "Supporto alla promozione dell'evento prima, durante e dopo, e ricerca di prodotti dal settore internazionale.", href: 'Contatti.dc.html', cta: 'Contattaci' }
+];
+const openCount = defs.filter((d) => st.open[d.id]).length;
+const allOpen = openCount === defs.length;
+return {
+summary: openCount === 0 ? defs.length + ' servizi' : openCount + ' di ' + defs.length + ' servizi aperti',
+allLabel: allOpen ? 'Chiudi tutti' : 'Apri tutti',
+toggleAll: () => {
+const o = {};
+defs.forEach((d) => { o[d.id] = !allOpen; });
+this.setState({ open: o });
+},
+services: defs.map((d, i) => {
+const on = !!st.open[d.id];
+return {
+n: '0' + (i + 1),
+title: d.title,
+text: d.text,
+tags: d.tags,
+more: d.more,
+href: d.href,
+cta: d.cta,
+open: on,
+btnLabel: on ? 'Chiudi' : 'Dettagli',
+btnBg: on ? '#0E0E0E' : '#FFFFFF',
+btnFg: on ? '#FFFFFF' : '#0E0E0E',
+toggle: () => this.setState({ open: { ...st.open, [d.id]: !on } })
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>
