@@ -11,6 +11,7 @@ import { quotePdf } from "@/lib/pdf/loaders";
 import { currentRate, getSettings } from "@/lib/settings";
 import { parseDay, rentalDays, toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { kitContents } from "@/lib/kits";
 import { totals } from "@/lib/money";
 import { nextCode } from "@/lib/numbering";
 
@@ -282,6 +283,8 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
   // La bozza di fattura segue l'IVA attuale; viene ricalcolata all'emissione.
   const ivaBp = currentRate(await getSettings());
   const t = totals(q.righe, ivaBp);
+  // Il contenuto dei kit viene copiato nella fattura, come le righe: se il kit cambia dopo, la fattura resta com'era.
+  const kits = await kitContents(q.righe.map((r) => r.kitId));
   const f = await db.$transaction(async (tx) =>
     tx.fattura.create({
       data: {
@@ -289,7 +292,7 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
         preventivoId: q.id,
         cliente: q.azienda || q.nome,
         email: q.email,
-        righe: q.righe.map((r) => ({ descrizione: r.descrizione, quantita: r.quantita, giorni: r.giorni, prezzoUnit: r.prezzoUnit })),
+        righe: q.righe.map((r) => ({ descrizione: r.descrizione, dettagli: (r.kitId && kits.get(r.kitId)) || undefined, quantita: r.quantita, giorni: r.giorni, prezzoUnit: r.prezzoUnit })),
         ...t,
         ivaBp,
       },

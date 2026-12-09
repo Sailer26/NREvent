@@ -1,6 +1,7 @@
 import "server-only";
 import { formatDay } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { kitContents } from "@/lib/kits";
 import { currentRate, getSettings } from "@/lib/settings";
 import { renderDocumento, type DocLine } from "./documento";
 
@@ -12,13 +13,14 @@ export async function quotePdf(id: string): Promise<PdfFile | null> {
   const q = await db.preventivo.findUnique({ where: { id }, include: { righe: { orderBy: { ordine: "asc" } } } });
   if (!q) return null;
   const ditta = await getSettings();
+  const kits = await kitContents(q.righe.map((r) => r.kitId));
   const { pdf } = await renderDocumento({
     tipo: "Preventivo",
     codice: q.codice,
     data: q.inviatoAt ?? q.updatedAt,
     cliente: [q.nome, q.azienda ?? "", q.email],
     evento: [q.tipoEvento, q.luogo, periodo(q.dataInizio, q.dataFine)].filter(Boolean).join(" · "),
-    righe: q.righe,
+    righe: q.righe.map((r) => ({ ...r, dettagli: r.kitId ? kits.get(r.kitId) : undefined })),
     ivaBp: q.ivaBp ?? currentRate(ditta),
     bozza: q.stato === "RICHIESTA" || q.stato === "BOZZA",
   }, ditta);

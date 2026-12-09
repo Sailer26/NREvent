@@ -8,7 +8,8 @@ import { formatCHF, formatRate, lineAmount, totals, type IvaBp, type LineInput }
 import { qrBillData } from "@/lib/qrbill";
 import type { Ditta } from "@/lib/settings";
 
-export type DocLine = LineInput & { descrizione: string };
+/** dettagli: contenuto di un kit, stampato come elenco puntato sotto il nome. */
+export type DocLine = LineInput & { descrizione: string; dettagli?: string[] };
 
 export type DocInput = {
   tipo: "Preventivo" | "Fattura";
@@ -104,8 +105,16 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
   };
   header();
   doc.font("Helvetica").fontSize(9.5);
+  const descW = cols[0].w - 8;
+  const bullets = (r: DocLine) => (r.dettagli ?? []).map((v) => `•  ${v}`).join("\n");
   for (const r of d.righe) {
-    const h = doc.heightOfString(r.descrizione, { width: cols[0].w - 8 });
+    const list = bullets(r);
+    doc.font("Helvetica").fontSize(9.5);
+    const hName = doc.heightOfString(r.descrizione, { width: descW });
+    doc.fontSize(8.5);
+    const hList = list ? doc.heightOfString(list, { width: descW - 10 }) + 3 : 0;
+    doc.fontSize(9.5);
+    const h = hName + hList;
     if (y + h > doc.page.height - 120) {
       doc.addPage();
       y = 50;
@@ -114,7 +123,11 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
     }
     const cells = [r.descrizione, String(r.quantita), String(r.giorni), money(r.prezzoUnit), money(lineAmount(r))];
     doc.fillColor(INK);
-    cells.forEach((t, i) => doc.text(t, cols[i].x, y, { width: i === 0 ? cols[0].w - 8 : cols[i].w, align: cols[i].align }));
+    cells.forEach((t, i) => doc.text(t, cols[i].x, y, { width: i === 0 ? descW : cols[i].w, align: cols[i].align }));
+    if (list) {
+      doc.fontSize(8.5).fillColor(MUTED).text(list, L + 10, y + hName + 3, { width: descW - 10 });
+      doc.fontSize(9.5).fillColor(INK);
+    }
     y += Math.max(h, 12) + 6;
     doc.moveTo(L, y - 3).lineTo(R, y - 3).lineWidth(0.5).strokeColor(LINE).stroke();
   }
