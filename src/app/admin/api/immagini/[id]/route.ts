@@ -1,6 +1,6 @@
 import { getUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { MAX_IMAGES, MAX_UPLOAD_BYTES, saveImage } from "@/lib/media";
+import { MAX_IMAGES, MAX_UPLOAD_BYTES, SharpMissing, saveImage } from "@/lib/media";
 
 // Caricamento foto di un articolo (Magazzino). Route handler e non Server Action:
 // le Server Action hanno un limite di 1 MB sul corpo della richiesta, troppo poco per le foto da telefono.
@@ -23,7 +23,15 @@ export async function POST(request: Request, ctx: RouteContext<"/admin/api/immag
     if (f.size > MAX_UPLOAD_BYTES) return Response.json({ ok: false, message: `${f.name}: file troppo grande (max 15 MB).` }, { status: 400 });
     try {
       saved.push(await saveImage(Buffer.from(await f.arrayBuffer())));
-    } catch {
+    } catch (e) {
+      if (e instanceof SharpMissing) {
+        console.error(e.message);
+        return Response.json({ ok: false, message: "Elaborazione foto non disponibile sul server (sharp): rifai .\\install.cmd update -Force e, se resta, manda il log." }, { status: 500 });
+      }
+      if (e instanceof Error && /ENOENT|EACCES|EPERM/.test(e.message)) {
+        console.error("Salvataggio foto:", e);
+        return Response.json({ ok: false, message: `Impossibile salvare la foto nella cartella UPLOAD_DIR: ${e.message}` }, { status: 500 });
+      }
       return Response.json({ ok: false, message: `${f.name}: non è un'immagine leggibile (usa JPG, PNG o WebP).` }, { status: 400 });
     }
   }
