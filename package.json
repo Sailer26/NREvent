@@ -9,8 +9,10 @@
     "lint": "eslint",
     "postinstall": "prisma generate",
     "check": "tsc --noEmit",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy"
+    "db:migrate": "prisma migrate dev && prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

@@ -19,6 +19,13 @@ Solo la prima volta, per caricare gli articoli e i kit di esempio dei prototipi 
 docker compose --profile app run --rm migrate npx prisma db seed
 ```
 
+Crea il primo utente del pannello `/admin` (la password viene chiesta a terminale, almeno 10 caratteri).
+Gli altri utenti si aggiungono poi da *Admin → Utenti*.
+
+```bash
+docker compose --profile app run --rm migrate npm run create-admin -- nome@nr-event.ch "Nome Cognome"
+```
+
 ## Caddy
 
 Aggiungi al `Caddyfile` già usato per officinaPro:

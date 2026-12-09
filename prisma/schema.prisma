@@ -45,19 +45,22 @@ model Articolo {
   // Pezzi fisicamente fuori sede (uscite registrate dal magazzino, non legate a date).
   fuoriSede       Int        @default(0)
   pubblico        Boolean    @default(true) // visibile nel catalogo del sito
+  posizione       String     @default("") // scaffale / zona magazzino
   ordine          Int        @default(0)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   righe           Riga[]
   righeKit        KitRiga[]
+  movimenti       Movimento[]
 }
 
 model Kit {
   id          String    @id @default(cuid())
   nome        String
   descrizione String    @default("")
-  prezzoKit   Int? // centesimi; null = somma delle righe
+  prezzoKit   Int? // centesimi al giorno; null = somma delle righe
   righe       KitRiga[]
+  righePreventivo Riga[]
   createdAt   DateTime  @default(now())
 }
 
@@ -67,7 +70,7 @@ model KitRiga {
   articoloId String
   quantita   Int
   kit        Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
-  articolo   Articolo @relation(fields: [articoloId], references: [id])
+  articolo   Articolo @relation(fields: [articoloId], references: [id], onDelete: Cascade)
 
   @@unique([kitId, articoloId])
 }
@@ -103,30 +106,122 @@ model Preventivo {
   consensoAt   DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
+  inviatoAt    DateTime?
   righe        Riga[]
+  fatture      Fattura[]
 
   @@index([stato])
   @@index([dataInizio, dataFine])
 }
 
-// Voce di un preventivo. Senza articolo = voce libera (es. "Tecnico in sala").
+// Voce di un preventivo: un articolo, un kit (impegna i suoi articoli) o una voce libera
+// (es. "Tecnico in sala") se entrambi sono vuoti.
 model Riga {
   id           String     @id @default(cuid())
   preventivoId String
   articoloId   String?
+  kitId        String?
   descrizione  String
   quantita     Int
   giorni       Int        @default(1)
   prezzoUnit   Int        @default(0) // centesimi al giorno
   ordine       Int        @default(0)
   preventivo   Preventivo @relation(fields: [preventivoId], references: [id], onDelete: Cascade)
-  articolo     Articolo?  @relation(fields: [articoloId], references: [id])
+  articolo     Articolo?  @relation(fields: [articoloId], references: [id], onDelete: SetNull)
+  kit          Kit?       @relation(fields: [kitId], references: [id], onDelete: SetNull)
 
   @@index([articoloId])
+  @@index([kitId])
 }
 
 // Contatori per le numerazioni annuali (RQ-2026, P-2026, ...).
 model Contatore {
   chiave String @id
   valore Int    @default(0)
+}
+
+enum StatoFattura {
+  BOZZA
+  EMESSA
+  PAGATA
+}
+
+// Fattura da un preventivo accettato (F-AAAA-NNN). Cliente, righe e importi sono una copia
+// del preventivo al momento della creazione. "Scaduta" = EMESSA con scadenza passata.
+model Fattura {
+  id             String       @id @default(cuid())
+  codice         String       @unique
+  stato          StatoFattura @default(BOZZA)
+  preventivoId   String?
+  preventivo     Preventivo?  @relation(fields: [preventivoId], references: [id], onDelete: SetNull)
+  cliente        String
+  email          String
+  indirizzo      String       @default("") // indirizzo di fatturazione, su più righe
+  righe          Json         @default("[]") // [{ descrizione, quantita, giorni, prezzoUnit }]
+  imponibile     Int
+  iva            Int
+  arrotondamento Int          @default(0)
+  totale         Int
+  emessaIl       DateTime?    @db.Date
+  scadenza       DateTime?    @db.Date
+  pagataIl       DateTime?    @db.Date
+  ultimoSollecito DateTime?
+  solleciti      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([stato])
+}
+
+enum TipoMovimento {
+  USCITA
+  RIENTRO
+  CARICO
+  SCARICO
+  RIPARAZIONE
+  RIPARATO
+  MODIFICA
+}
+
+model Movimento {
+  id         String        @id @default(cuid())
+  articoloId String
+  articolo   Articolo      @relation(fields: [articoloId], references: [id], onDelete: Cascade)
+  tipo       TipoMovimento
+  quantita   Int           @default(1)
+  nota       String        @default("")
+  utente     String        @default("")
+  createdAt  DateTime      @default(now())
+
+  @@index([articoloId, createdAt])
+}
+
+// Utenti del pannello admin.
+model Utente {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  nome         String
+  passwordHash String
+  attivo       Boolean   @default(true)
+  ultimoAccesso DateTime?
+  createdAt    DateTime  @default(now())
+  sessioni     Sessione[]
+}
+
+// Sessione di accesso: nel cookie c'è il token, qui solo il suo hash SHA-256.
+model Sessione {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  utenteId  String
+  utente    Utente   @relation(fields: [utenteId], references: [id], onDelete: Cascade)
+  scade     DateTime
+  createdAt DateTime @default(now())
+
+  @@index([utenteId])
+}
+
+// Voci della checklist "Da fare" della dashboard segnate come fatte.
+model PromemoriaFatto {
+  chiave    String   @id
+  createdAt DateTime @default(now())
 }

@@ -76,3 +76,29 @@ body {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
+
+/* Pannello admin */
+@utility btn-a {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[2px] px-4 font-display text-[13px] font-bold tracking-[0.06em] uppercase no-underline disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-a-gold {
+  @apply btn-a border-0 bg-gold text-ink;
+}
+@utility btn-a-dark {
+  @apply btn-a border border-ink bg-white text-ink;
+}
+@utility btn-a-light {
+  @apply btn-a border border-line-strong bg-white text-ink;
+}
+@utility btn-a-ok {
+  @apply btn-a border border-[#2F5D2A] bg-[#E3EDDF] text-[#2F5D2A];
+}
+@utility btn-a-ko {
+  @apply btn-a border border-err bg-err-bg text-err;
+}
+@utility panel {
+  @apply border border-line bg-white;
+}
+@utility icon-btn {
+  @apply inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-[2px] border border-line-strong bg-white disabled:opacity-40;
+}

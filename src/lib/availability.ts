@@ -1,16 +1,13 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { eachDay } from "@/lib/dates";
+import { peakUsage, type Booking } from "@/lib/availability-core";
 
 export type Availability = { totale: number; liberi: number };
-
-const MAX_RANGE_DAYS = 400;
 
 /**
  * Pezzi liberi per ogni articolo nell'intervallo [da, a] (giorni compresi).
  * liberi = totale − in riparazione − picco giornaliero dei pezzi impegnati da preventivi ACCETTATI.
- * Si conta il picco del giorno peggiore, non la somma sull'intervallo: due noleggi in giorni
- * diversi possono usare gli stessi pezzi.
+ * Le righe kit impegnano i loro articoli (quantità riga × quantità nel kit).
  */
 export async function availability(
   articoloIds: string[],
@@ -22,40 +19,50 @@ export async function availability(
   if (articoloIds.length === 0) return result;
   if (a < da) [da, a] = [a, da];
 
-  const [articoli, righe] = await Promise.all([
+  const [articoli, bookings] = await Promise.all([
     db.articolo.findMany({
       where: { id: { in: articoloIds } },
       select: { id: true, quantitaTotale: true, inRiparazione: true },
     }),
-    db.riga.findMany({
-      where: {
-        articoloId: { in: articoloIds },
-        preventivo: {
-          stato: "ACCETTATO",
-          id: opts.escludiPreventivoId ? { not: opts.escludiPreventivoId } : undefined,
-          dataInizio: { not: null, lte: a },
-          OR: [{ dataFine: { gte: da } }, { dataFine: null, dataInizio: { gte: da } }],
-        },
-      },
-      select: { articoloId: true, quantita: true, preventivo: { select: { dataInizio: true, dataFine: true } } },
-    }),
+    acceptedBookings(articoloIds, da, a, opts.escludiPreventivoId),
   ]);
 
-  const days = eachDay(da, a).slice(0, MAX_RANGE_DAYS).map((d) => d.getTime());
+  const peak = peakUsage(bookings, da, a);
   for (const art of articoli) {
-    const mine = righe.filter((r) => r.articoloId === art.id);
-    let peak = 0;
-    for (const day of days) {
-      let used = 0;
-      for (const r of mine) {
-        const s = r.preventivo.dataInizio!.getTime();
-        const e = (r.preventivo.dataFine ?? r.preventivo.dataInizio!).getTime();
-        if (s <= day && day <= e) used += r.quantita;
-      }
-      if (used > peak) peak = used;
-    }
     const totale = Math.max(0, art.quantitaTotale - art.inRiparazione);
-    result.set(art.id, { totale, liberi: Math.max(0, totale - peak) });
+    result.set(art.id, { totale, liberi: Math.max(0, totale - (peak.get(art.id) ?? 0)) });
   }
   return result;
+}
+
+/** Pezzi impegnati dai preventivi accettati che toccano [da, a], kit espansi nei loro articoli. */
+export async function acceptedBookings(articoloIds: string[], da: Date, a: Date, escludiPreventivoId?: string): Promise<Booking[]> {
+  const righe = await db.riga.findMany({
+    where: {
+      OR: [{ articoloId: { in: articoloIds } }, { kit: { righe: { some: { articoloId: { in: articoloIds } } } } }],
+      preventivo: {
+        stato: "ACCETTATO",
+        id: escludiPreventivoId ? { not: escludiPreventivoId } : undefined,
+        dataInizio: { not: null, lte: a },
+        OR: [{ dataFine: { gte: da } }, { dataFine: null, dataInizio: { gte: da } }],
+      },
+    },
+    select: {
+      articoloId: true,
+      quantita: true,
+      kit: { select: { righe: { select: { articoloId: true, quantita: true } } } },
+      preventivo: { select: { dataInizio: true, dataFine: true } },
+    },
+  });
+  const wanted = new Set(articoloIds);
+  const out: Booking[] = [];
+  for (const r of righe) {
+    const s = r.preventivo.dataInizio!;
+    const e = r.preventivo.dataFine ?? s;
+    if (r.articoloId && wanted.has(r.articoloId)) out.push({ articoloId: r.articoloId, quantita: r.quantita, da: s, a: e });
+    for (const kr of r.kit?.righe ?? []) {
+      if (wanted.has(kr.articoloId)) out.push({ articoloId: kr.articoloId, quantita: r.quantita * kr.quantita, da: s, a: e });
+    }
+  }
+  return out;
 }

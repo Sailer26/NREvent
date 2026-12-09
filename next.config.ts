@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    return [{ source: "/admin", destination: "/admin/dashboard", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

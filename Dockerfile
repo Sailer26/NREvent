@@ -14,6 +14,9 @@ RUN npx prisma generate && npm run build
 # Esegue le migrazioni del database e termina (servizio `migrate` in docker-compose).
 FROM deps AS migrate
 ENV NODE_ENV=production
+# Per `npm run create-admin` (vedi docs/DEPLOY.md).
+COPY scripts ./scripts
+COPY src/lib/auth/password.ts ./src/lib/auth/password.ts
 CMD ["npx", "prisma", "migrate", "deploy"]
 
 FROM node:24-bookworm-slim AS runtime

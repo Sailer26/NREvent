@@ -22,12 +22,12 @@ Font: Archivo (titoli, 600–800), Inter (testo), self-hosted con Fontsource. Bo
 
 ## Rotte
 Pubbliche: `/`, `/chi-siamo`, `/servizi`, `/progetti`, `/catalogo`, `/catalogo/[id]`, `/preventivo`, `/contatti`, `/privacy`, `/note-legali`.
-Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `kit`.
+Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `kit`, `utenti`; stampa fattura `/admin/stampa/fattura/[id]`.
 
 ## Piano a passi
 1. Layout pubblico + modulo contatti su DB — **fatto**.
 2. Catalogo + carrello + preventivo con DB e disponibilità per date — **fatto**.
-3. Admin (login multi-utente, preventivi, fatture, magazzino, kit, dashboard).
+3. Admin (login multi-utente, preventivi, fatture, magazzino, kit, dashboard, utenti) — **fatto**.
 4. Email (SMTP) e messa in produzione.
 
 ## Comportamento da implementare
@@ -48,7 +48,11 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 - Carrello: `src/lib/cart.ts` (localStorage `nr_cart`: articoli + date scelte).
 - Form pubblici: validazione zod lato server, anti-spam in `src/lib/spam.ts` (honeypot, tempo minimo, limite per IP) applicato dopo la validazione.
 - Invia i form con `onSubmit` + `startTransition(() => action(fd))`, non con `action={...}`: React altrimenti svuota il modulo anche in caso di errori.
+- Admin: login proprio (`src/lib/auth`: scrypt, tabella `Sessione`, cookie `nr_admin`). `src/proxy.ts` fa solo il redirect ottimistico: **ogni pagina e ogni Server Action chiama `requireUser()`**.
+- Server Action admin: restituiscono `ActionResult` (`src/lib/admin/result.ts`), chiamate dal client con `useRun()` (`src/components/admin/ui.tsx`), poi `refresh()`.
+- Movimenti di magazzino (uscita/rientro/carico/scarico/riparazione) scrivono sempre un `Movimento` con il nome dell'utente.
+- Fatture: snapshot delle righe del preventivo (JSON); emissione solo con indirizzo; scadenza a 30 giorni. QR-fattura ed email dei solleciti: passo 4.
 - Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
 
 ## Comandi
-`npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `npx prisma db seed` (articoli e kit di esempio) · `docker compose up -d postgres` (DB locale su 5434).
+`npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `npm test` · `npx prisma db seed` (articoli e kit di esempio) · `npm run create-admin -- email "Nome"` · `docker compose up -d postgres` (DB locale su 5434).
