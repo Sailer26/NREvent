@@ -76,6 +76,20 @@ function NssmRun([string[]]$Arguments) {
   $ErrorActionPreference = 'Continue'
   try { & $script:Nssm @Arguments *> $null } finally { $ErrorActionPreference = $previous }
 }
+# Ferma il servizio senza restare appesi: al massimo 30 secondi, poi chiude il processo che tiene la porta.
+function Stop-App {
+  if (-not (ServiceStatus) -or (ServiceStatus) -eq 'Stopped') { return }
+  Stop-Service -Name $Service -NoWait -Force -ErrorAction SilentlyContinue
+  for ($i = 0; $i -lt 30 -and (ServiceStatus) -ne 'Stopped'; $i++) { Start-Sleep -Seconds 1 }
+  if ((ServiceStatus) -ne 'Stopped') {
+    Write-Host '    il servizio non si ferma: chiudo il processo' -ForegroundColor Yellow
+    Get-NetTCPConnection -LocalPort (AppPort) -State Listen -ErrorAction SilentlyContinue |
+      ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+    Get-CimInstance Win32_Service -Filter "Name='$Service'" | Where-Object { $_.ProcessId } |
+      ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    for ($i = 0; $i -lt 10 -and (ServiceStatus) -ne 'Stopped'; $i++) { Start-Sleep -Seconds 1 }
+  }
+}
 function ServiceStatus { $s = Get-Service -Name $Service -ErrorAction SilentlyContinue; if ($s) { [string]$s.Status } else { '' } }
 function AppPort { $p = EnvValue 'PORT'; if ($p) { [int]$p } else { $Port } }
 function Healthy {
@@ -208,7 +222,8 @@ function Install-Service {
   NssmRun @('set', $Service, 'AppRotateFiles', '1')
   NssmRun @('set', $Service, 'AppRotateOnline', '1')
   NssmRun @('set', $Service, 'AppRotateBytes', '10485760')
-  NssmRun @('restart', $Service)
+  Stop-App
+  NssmRun @('start', $Service)
   if (-not (Healthy)) { Fail "il servizio non risponde su http://127.0.0.1:$(AppPort) (log in $LogDir)" }
   Ok "attivo su http://127.0.0.1:$(AppPort), parte da solo all'avvio di Windows"
 }
@@ -287,7 +302,7 @@ function Update-App {
   $backup = Backup-Now 'prima-aggiornamento'
 
   Say "Arresto di $Service"
-  NssmRun @('stop', $Service)
+  Stop-App
   $failure = $null
   try {
     Run 'git pull' { git pull --ff-only origin $branch }
@@ -319,7 +334,7 @@ switch ($Command) {
     New-Item -ItemType Directory -Force -Path $LogDir, $BackupDir | Out-Null
     Setup-Database
     Say 'Installazione e build (qualche minuto)'
-    if (ServiceStatus) { NssmRun @('stop', $Service) }
+    Stop-App
     Build
     Seed
     Install-Service
