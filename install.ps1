@@ -1,9 +1,9 @@
 ﻿# Installazione e aggiornamento di NR Event Solutions su Windows (Docker Desktop).
 #
-#   install.cmd             prima installazione (si può rilanciare: salta quello che è già fatto)
-#   install.cmd update      aggiorna il codice e riavvia
-#   install.cmd admin       crea un altro utente del pannello
-#   install.cmd backup      backup immediato del database in .\backups
+#   .\install.cmd             prima installazione (si può rilanciare: salta quello che è già fatto)
+#   .\install.cmd update      aggiorna il codice e riavvia
+#   .\install.cmd admin       crea un altro utente del pannello
+#   .\install.cmd backup      backup immediato del database in .\backups
 #
 # Richiede Docker Desktop (motore WSL 2, container Linux) e Git per Windows.
 
@@ -155,7 +155,7 @@ function Create-Admin {
 
 function Admin-IfNeeded {
   $n = Count "Utente"
-  if ($n -gt 0) { Ok "esistono già $n utenti admin (altri: install.cmd admin)" } else { Create-Admin }
+  if ($n -gt 0) { Ok "esistono già $n utenti admin (altri: .\install.cmd admin)" } else { Create-Admin }
 }
 
 function Backup-Now {
@@ -187,7 +187,7 @@ function Backup-Task {
 
 function Update-App {
   Check-Tools
-  if (-not (Test-Path $EnvFile)) { Fail "manca .env: lancia prima install.cmd" }
+  if (-not (Test-Path $EnvFile)) { Fail "manca .env: lancia prima .\install.cmd" }
   Say "Aggiorno il codice"
   & git pull --ff-only
   if ($LASTEXITCODE -ne 0) { Fail "git pull non è riuscito (modifiche locali?)." }
@@ -210,7 +210,7 @@ switch ($Command) {
     Write-Host "    Pannello: /admin sul tuo dominio (o http://127.0.0.1:$(AppPort)/admin su questo PC)"
     Write-Host "    Prima cosa: Admin -> Impostazioni (dati della ditta, intestatario e IBAN, IVA)."
     Write-Host "    Docker Desktop deve partire all'avvio di Windows (Settings -> General -> Start Docker Desktop when you sign in)."
-    Write-Host "    Aggiornare in futuro: install.cmd update"
+    Write-Host "    Aggiornare in futuro: .\install.cmd update"
   }
   "update" { Update-App }
   "admin" { Check-Tools; Create-Admin }

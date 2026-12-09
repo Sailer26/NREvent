@@ -14,22 +14,24 @@ con le porte solo su `127.0.0.1`; Caddy (in un container) fa da HTTPS davanti.
 
 ## Installazione con lo script
 
-In PowerShell o nel Prompt dei comandi:
+In PowerShell (i comandi della cartella corrente vanno lanciati con `.\` davanti):
 
-```bat
-git clone <repo> C:\nrevent
+```powershell
+git clone -b claude/practical-ride-8okvpr <repo> C:\nrevent
 cd C:\nrevent
-install.cmd
+.\install.cmd
 ```
 
-`install.cmd` lancia `install.ps1`, che: crea `.env` (password del database casuale, email di notifica,
+(Quando il branch sarà unito a quello principale basta `git clone <repo> C:\nrevent`.)
+
+`.\install.cmd` lancia `install.ps1`, che: crea `.env` (password del database casuale, email di notifica,
 SMTP facoltativo), crea il Caddyfile per HTTPS (o, se le porte 80/443 sono già occupate da un altro Caddy,
 mostra il blocco da aggiungere), costruisce e avvia i container, propone i dati di esempio, crea il primo
 utente admin e un'operazione pianificata per il backup notturno in `backups\`. Si può rilanciare: salta
 quello che è già fatto. Per aprire il firewall va lanciato da un prompt *come amministratore*.
 
-Poi: `install.cmd update` per aggiornare (con backup prima), `install.cmd admin` per un altro utente,
-`install.cmd backup` per un backup al volo.
+Poi: `.\install.cmd update` per aggiornare (con backup prima), `.\install.cmd admin` per un altro utente,
+`.\install.cmd backup` per un backup al volo.
 
 I comandi `docker compose` qui sotto valgono uguali su Windows e Linux (con il Caddyfile generato aggiungi
 `--profile https`).
@@ -80,7 +82,7 @@ L'IVA è disattivata di default: va attivata (con l'aliquota) solo con l'iscrizi
 
 ## Caddy
 
-- **Caddy nostro (consigliato su Windows):** `install.cmd` crea `deploy/Caddyfile` e avvia il container
+- **Caddy nostro (consigliato su Windows):** `.\install.cmd` crea `deploy/Caddyfile` e avvia il container
   `caddy` (profilo `https`, porte 80/443). Per cambiare dominio modifica il file e
   `docker compose --profile app --profile https restart caddy`.
 - **Caddy già presente** (es. quello di officinaPro): aggiungi al suo Caddyfile
@@ -88,7 +90,7 @@ L'IVA è disattivata di default: va attivata (con l'aliquota) solo con l'iscrizi
 
 ## Aggiornare
 
-`install.cmd update`, oppure a mano: `git pull` e `docker compose --profile app up -d --build`
+`.\install.cmd update`, oppure a mano: `git pull` e `docker compose --profile app up -d --build`
 (più `--profile https` se usi il Caddy in container).
 
 ## Controllo dopo il primo avvio
@@ -103,7 +105,7 @@ L'IVA è disattivata di default: va attivata (con l'aliquota) solo con l'iscrizi
 
 ## Backup
 
-`install.cmd backup` (o l'operazione pianificata "NR Event backup") salva `backups\nrevent-AAAA-MM-GG-HHMM.sql.gz`
+`.\install.cmd backup` (o l'operazione pianificata "NR Event backup") salva `backups\nrevent-AAAA-MM-GG-HHMM.sql.gz`
 e cancella quelli più vecchi di 30 giorni. Copia la cartella `backups` anche fuori dal server.
 
 Ripristino (database vuoto, app ferma):
