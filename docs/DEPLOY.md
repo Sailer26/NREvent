@@ -1,20 +1,18 @@
 # Installazione e deploy
 
-Il server è un PC/VPS **Windows** con Docker Desktop: Postgres 16 e l'app girano in container Linux,
-con le porte solo su `127.0.0.1`; Caddy (in un container) fa da HTTPS davanti.
+Il server è **Windows**, lo stesso schema di officinaPro: PostgreSQL installato come servizio di Windows,
+Node 24, app avviata come servizio con **NSSM**, solo su `127.0.0.1`; davanti il reverse proxy già usato per
+officinaPro fa l'HTTPS. Niente Docker.
 
-## Requisiti (Windows)
+## Requisiti (già presenti se sul server gira officinaPro)
 
-- Windows 10/11 (o un server che supporti Docker Desktop: **Windows Server non è supportato da Docker
-  Desktop**; lì serve WSL 2 con Docker dentro Linux).
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) con motore WSL 2 e *Linux containers*,
-  avvio automatico al login (Settings → General).
-- [Git per Windows](https://git-scm.com/download/win).
-- Per pubblicare il sito: DNS dei domini verso l'IP pubblico del server, porte 80 e 443 aperte/inoltrate.
+- PostgreSQL (servizio di Windows) e la password dell'utente `postgres`.
+- Node 24 LTS, Git per Windows.
+- NSSM (`nssm` nel PATH oppure `C:\OfficinaPro\tools\nssm.exe`, trovato da solo).
 
-## Installazione con lo script
+## Installazione
 
-In PowerShell (i comandi della cartella corrente vanno lanciati con `.\` davanti):
+In PowerShell **come amministratore**:
 
 ```powershell
 git clone -b claude/practical-ride-8okvpr <repo> C:\nrevent
@@ -24,19 +22,28 @@ cd C:\nrevent
 
 (Quando il branch sarà unito a quello principale basta `git clone <repo> C:\nrevent`.)
 
-`.\install.cmd` lancia `install.ps1`, che: crea `.env` (password del database casuale, email di notifica,
-SMTP facoltativo), crea il Caddyfile per HTTPS (o, se le porte 80/443 sono già occupate da un altro Caddy,
-mostra il blocco da aggiungere), costruisce e avvia i container, propone i dati di esempio, crea il primo
-utente admin e un'operazione pianificata per il backup notturno in `backups\`. Si può rilanciare: salta
-quello che è già fatto. Per aprire il firewall va lanciato da un prompt *come amministratore*.
+`install.ps1`:
+1. controlla Node, git, PostgreSQL e NSSM;
+2. crea sul PostgreSQL esistente l'utente e il database `nrevent` (password casuale) e il file `.env`
+   (porta 3000 o la prima libera, email di notifica, SMTP facoltativo), leggibile solo da amministratori e SYSTEM;
+3. `npm ci`, build, migrazioni; propone i dati di esempio;
+4. crea il servizio `NREvent` con NSSM (avvio automatico, log in `C:\nrevent-data\logs`) e controlla che risponda;
+5. crea il primo utente admin;
+6. pianifica il backup notturno (`pg_dump` alle 3:15 come SYSTEM, ultimi 30 in `C:\nrevent-data\backup`);
+7. mostra il blocco da aggiungere al reverse proxy.
 
-Poi: `.\install.cmd update` per aggiornare (con backup prima), `.\install.cmd admin` per un altro utente,
-`.\install.cmd backup` per un backup al volo.
+Non tocca officinaPro (database, utente, servizio e porta propri). Si può rilanciare: salta quello che è già fatto.
 
-I comandi `docker compose` qui sotto valgono uguali su Windows e Linux (con il Caddyfile generato aggiungi
-`--profile https`).
+Poi, sempre da amministratore:
+- `.\install.cmd update`: backup, ultime modifiche del branch, `npm ci`, build, migrazioni, riavvio e controllo.
+  Se build o migrazioni falliscono torna alla versione di prima e riavvia quella.
+- `.\install.cmd admin`: un altro utente del pannello (gli altri anche da *Admin → Utenti*).
+- `.\install.cmd backup`: backup adesso.
 
-## Primo avvio (a mano)
+Opzioni: `-DataDir`, `-Port`, `-PgPort`, `-PgBin`, `-Nssm`, `-Service` (es. `.\install.cmd -Port 3100`).
+
+## Con Docker (alternativa, server Linux)
+
 
 ```bash
 git clone <repo> nrevent && cd nrevent
@@ -63,7 +70,7 @@ docker compose --profile app run --rm migrate npm run create-admin -- nome@nr-ev
 
 Imposta in `.env` le variabili `SMTP_*` (vedi `.env.example`) con la casella da cui partono le email,
 di solito `info@nr-event.ch` presso il provider del dominio. Senza `SMTP_HOST` il sito funziona lo stesso:
-le email finiscono solo nel log (`docker compose logs app`) e in admin i PDF si scaricano a mano.
+le email finiscono solo nel log (`C:\nrevent-data\logs\nrevent.log`; con Docker `docker compose logs app`) e in admin i PDF si scaricano a mano.
 
 Perché le email non finiscano nello spam, il dominio deve avere SPF e DKIM del provider (e un record DMARC).
 `SMTP_FROM` deve usare lo stesso dominio della casella SMTP.
@@ -80,23 +87,26 @@ riferimento QR, con un IBAN normale il riferimento RF; entrambi ricavati dal num
 
 L'IVA è disattivata di default: va attivata (con l'aliquota) solo con l'iscrizione al registro IVA.
 
-## Caddy
+## Reverse proxy
 
-- **Caddy nostro (consigliato su Windows):** `.\install.cmd` crea `deploy/Caddyfile` e avvia il container
-  `caddy` (profilo `https`, porte 80/443). Per cambiare dominio modifica il file e
-  `docker compose --profile app --profile https restart caddy`.
-- **Caddy già presente** (es. quello di officinaPro): aggiungi al suo Caddyfile
-  `nr-event.ch, www.nr-event.ch { reverse_proxy 127.0.0.1:3000 }` (porta = `APP_HOST_PORT`) e ricaricalo.
+Nel reverse proxy che già pubblica officinaPro aggiungi il dominio verso la porta dell'app (`PORT` nel `.env`).
+Con Caddy:
+
+```
+nr-event.ch, www.nr-event.ch {
+	reverse_proxy 127.0.0.1:3000
+}
+```
+
+e i record DNS di `nr-event.ch` e `www` verso l'IP pubblico del server.
 
 ## Aggiornare
 
-`.\install.cmd update`, oppure a mano: `git pull` e `docker compose --profile app up -d --build`
-(più `--profile https` se usi il Caddy in container).
+Windows: `.\install.cmd update`. Docker: `git pull` e `docker compose --profile app up -d --build`.
 
 ## Controllo dopo il primo avvio
 
-1. `https://nr-event.ch` risponde, `docker compose ps` mostra `app` *healthy*. Riavvia il PC una volta e
-   verifica che Docker Desktop e il sito ripartano da soli.
+1. `https://nr-event.ch` risponde. Riavvia il server una volta e verifica che il servizio `NREvent` riparta da solo.
 2. Accesso a `/admin` con l'utente creato sopra; cambio password da *Utenti*.
 3. Richiesta di prova da `/preventivo`: arriva la notifica a `NOTIFY_EMAIL` e la conferma al cliente.
 4. In admin: *Invia* un preventivo a un tuo indirizzo, poi converti, emetti e scarica il PDF della fattura.
@@ -105,12 +115,13 @@ L'IVA è disattivata di default: va attivata (con l'aliquota) solo con l'iscrizi
 
 ## Backup
 
-`.\install.cmd backup` (o l'operazione pianificata "NR Event backup") salva `backups\nrevent-AAAA-MM-GG-HHMM.sql.gz`
-e cancella quelli più vecchi di 30 giorni. Copia la cartella `backups` anche fuori dal server.
+Windows: ogni notte in `C:\nrevent-data\backup` (operazione pianificata "NR Event backup"), più uno prima di ogni
+aggiornamento (`prima-aggiornamento-*.sql`). Copia la cartella anche fuori dal server.
 
-Ripristino (database vuoto, app ferma):
+Ripristino (servizio fermo, database vuoto), con `psql` della cartella di PostgreSQL:
 
-```bat
-docker compose cp backups\nrevent-....sql.gz postgres:/tmp/r.sql.gz
-docker compose exec -T postgres sh -c "gunzip -c /tmp/r.sql.gz | psql -U nrevent -d nrevent"
+```powershell
+nssm stop NREvent
+psql -d "<DATABASE_URL del .env>" -f C:\nrevent-data\backup\nrevent-AAAA-MM-GG-HHMM.sql
+nssm start NREvent
 ```

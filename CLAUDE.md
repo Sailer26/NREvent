@@ -8,7 +8,7 @@ Il prototipo di riferimento (layout, testi, comportamento) è in `docs/design/*.
 
 ## Decisioni prese (2026-12-09)
 - Stack: Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind 4 + Prisma 7 su **Postgres**.
-- Hosting: server **Windows** con Docker Desktop (Compose + Caddy in container, porte app/db solo su 127.0.0.1). Vedi `docs/DEPLOY.md`.
+- Hosting: server **Windows** come officinaPro: PostgreSQL come servizio, Node 24, app come servizio NSSM (`node .next/standalone/server.js`, solo 127.0.0.1), reverse proxy già esistente. Docker resta per lo sviluppo e come alternativa Linux. Vedi `docs/DEPLOY.md`.
 - Email di notifica dei form: **info@nr-event.ch** (`NOTIFY_EMAIL`).
 - **Disponibilità del magazzino per date** fin dalla prima versione del catalogo/preventivo.
 - **Arrotondamenti sempre per eccesso** (importi CHF e giorni di noleggio).
@@ -59,5 +59,5 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 - Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
 
 ## Comandi
-Server Windows: `install.cmd` → `install.ps1` (installa/aggiorna/backup, vedi `docs/DEPLOY.md`).
+Server Windows (da amministratore): `.\install.cmd` → `install.ps1` (install, update, admin, backup; vedi `docs/DEPLOY.md`). `npm run build` copia `public` e `.next/static` nella build standalone (`scripts/standalone-assets.mjs`).
 `npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `npm test` · `npx prisma db seed` (articoli e kit di esempio) · `npm run create-admin -- email "Nome"` · `docker compose up -d postgres` (DB locale su 5434).

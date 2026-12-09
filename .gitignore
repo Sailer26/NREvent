@@ -43,6 +43,3 @@ next-env.d.ts
 
 /src/generated/prisma
 
-# Generato da install.ps1
-/deploy/Caddyfile
-/backups/
