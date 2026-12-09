@@ -116,12 +116,15 @@ Windows: `.\install.cmd update`. Docker: `git pull` e `docker compose --profile 
 ## Backup
 
 Windows: ogni notte in `C:\nrevent-data\backup` (operazione pianificata "NR Event backup"), più uno prima di ogni
-aggiornamento (`prima-aggiornamento-*.sql`). Copia la cartella anche fuori dal server.
+aggiornamento (`prima-aggiornamento-*.sql`). Le foto degli articoli (`C:\nrevent-data\uploads`, riga `UPLOAD_DIR`
+del `.env`) vengono copiate a ogni backup in `C:\nrevent-data\backup\uploads`. Copia la cartella anche fuori dal server.
 
 Ripristino (servizio fermo, database vuoto), con `psql` della cartella di PostgreSQL:
 
 ```powershell
 nssm stop NREvent
-psql -d "<DATABASE_URL del .env>" -f C:\nrevent-data\backup\nrevent-AAAA-MM-GG-HHMM.sql
+psql -d "<DATABASE_URL del .env, senza ?schema=public>" -f C:\nrevent-data\backup\nrevent-AAAA-MM-GG-HHMM.sql
 nssm start NREvent
 ```
+
+Le foto si rimettono copiando `C:\nrevent-data\backup\uploads` in `C:\nrevent-data\uploads`.

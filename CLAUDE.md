@@ -54,7 +54,9 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 - Fatture: snapshot delle righe del preventivo (JSON); emissione solo con indirizzo; scadenza a 30 giorni.
 - Dati della ditta e IVA: tabella `Impostazioni` (una riga), `getSettings()` in `src/lib/settings.ts`, pagina Admin → Impostazioni. Oggi la ditta è solo un nome: i pagamenti vanno sul conto privato del titolare, che è il beneficiario della QR-fattura (`titolare`). IVA disattivata di default.
 - IVA: aliquota in centesimi di punto (`ivaBp`, 810 = 8.1%), `totals(righe, ivaBp)`. Bozze (preventivi RICHIESTA/BOZZA, fatture BOZZA) seguono l'impostazione attuale; uscendo dalla bozza l'aliquota viene salvata sul documento.
-- PDF (pdfkit + swissqrbill, `src/lib/pdf`): QR solo con IBAN e indirizzo compilati (`src/lib/qrbill.ts`).
+- PDF (pdfkit + swissqrbill, `src/lib/pdf`): QR solo con IBAN e indirizzo compilati (`src/lib/qrbill.ts`). Elenco magazzino: `/admin/pdf/magazzino` e `/admin/export/magazzino` (CSV), `?categoria=AUDIO`.
+- Voci: al giorno (qtà × giorni × prezzo) o `forfait` (qtà × prezzo), `scontoBp` per voce; sconto sul documento `scontoBp` o `scontoFisso` (`totals(righe, ivaBp, sconto)`, sconti arrotondati per difetto).
+- Foto articoli: `Articolo.immagini` (la prima è la principale), file webp in `UPLOAD_DIR` (`src/lib/media.ts`), servite da `/media/[file]`; caricamento da `/admin/api/immagini/[id]` (route handler: le Server Action hanno un limite di 1 MB).
 - Email: `src/lib/mail.ts` (nodemailer, variabili `SMTP_*`; senza `SMTP_HOST` solo log). Nei form pubblici le email partono con `after()`; in admin Invia/Emetti/Sollecito allegano il PDF.
 - Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
 

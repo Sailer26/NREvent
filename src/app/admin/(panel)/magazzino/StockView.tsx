@@ -62,6 +62,9 @@ function Stock({ items, initialId }: { items: StockItem[]; initialId?: string })
   });
   const sel = items.find((i) => i.id === selectedId) ?? rows[0];
   const newCat: Categoria = filter !== "TUTTI" && filter !== "FUORI" && filter !== "RIPARAZIONE" ? filter : "AUDIO";
+  const isCat = filter !== "TUTTI" && filter !== "FUORI" && filter !== "RIPARAZIONE";
+  const catQuery = isCat ? `?categoria=${filter}` : "";
+  const catName = isCat ? ` (${categoryLabel(filter)})` : "";
   const tabs: { value: Filter; label: string }[] = [
     { value: "TUTTI", label: `Tutti (${items.length})` },
     ...categories.map((c) => ({ value: c.db as Filter, label: `${c.label} (${items.filter((i) => i.categoria === c.db).length})` })),
@@ -72,6 +75,9 @@ function Stock({ items, initialId }: { items: StockItem[]; initialId?: string })
   return (
     <>
       <PageHeader title="Magazzino" subtitle="Attrezzature, disponibilità e movimenti">
+        {/* Elenco per categoria: tutte, o solo quella della scheda aperta. */}
+        <a href={`/admin/pdf/magazzino${catQuery}`} target="_blank" rel="noopener" className="btn-a-light">Elenco PDF{catName}</a>
+        <a href={`/admin/export/magazzino${catQuery}`} className="btn-a-light">Excel{catName}</a>
         <button type="button" disabled={pending} className="btn-a-gold" onClick={() => run(() => createArticle(newCat), (r) => r.data && setSelectedId(r.data.id))}>
           Nuovo articolo
         </button>
