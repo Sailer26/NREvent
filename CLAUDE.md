@@ -28,7 +28,7 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 1. Layout pubblico + modulo contatti su DB — **fatto**.
 2. Catalogo + carrello + preventivo con DB e disponibilità per date — **fatto**.
 3. Admin (login multi-utente, preventivi, fatture, magazzino, kit, dashboard, utenti) — **fatto**.
-4. Email (SMTP) e messa in produzione.
+4. Email (SMTP), PDF con QR-fattura — **fatto**; messa in produzione sulla VPS: da fare (vedi `docs/DEPLOY.md`).
 
 ## Comportamento da implementare
 - Carrello preventivo: articoli {id, nome, categoria, qty}, persistito (localStorage/cookie) e letto da /preventivo.
@@ -51,7 +51,9 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 - Admin: login proprio (`src/lib/auth`: scrypt, tabella `Sessione`, cookie `nr_admin`). `src/proxy.ts` fa solo il redirect ottimistico: **ogni pagina e ogni Server Action chiama `requireUser()`**.
 - Server Action admin: restituiscono `ActionResult` (`src/lib/admin/result.ts`), chiamate dal client con `useRun()` (`src/components/admin/ui.tsx`), poi `refresh()`.
 - Movimenti di magazzino (uscita/rientro/carico/scarico/riparazione) scrivono sempre un `Movimento` con il nome dell'utente.
-- Fatture: snapshot delle righe del preventivo (JSON); emissione solo con indirizzo; scadenza a 30 giorni. QR-fattura ed email dei solleciti: passo 4.
+- Fatture: snapshot delle righe del preventivo (JSON); emissione solo con indirizzo; scadenza a 30 giorni.
+- PDF (pdfkit + swissqrbill, `src/lib/pdf`): rotte `/admin/pdf/{preventivo,fattura}/[id]`. QR solo se `site.company` è compilato (`src/lib/qrbill.ts`).
+- Email: `src/lib/mail.ts` (nodemailer, variabili `SMTP_*`; senza `SMTP_HOST` solo log). Nei form pubblici le email partono con `after()`; in admin Invia/Emetti/Sollecito allegano il PDF.
 - Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
 
 ## Comandi

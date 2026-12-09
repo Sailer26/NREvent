@@ -253,7 +253,7 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
           </button>
         )}
         {(x.stato === "RICHIESTA" || x.stato === "BOZZA") && (
-          <button type="button" disabled={pending} className="btn-a-dark flex-[1_1_100px]" onClick={() => status("INVIATO")}>Invia</button>
+          <button type="button" disabled={pending} className="btn-a-dark flex-[1_1_100px]" onClick={() => window.confirm(`Inviare ${x.codice} in PDF via email a ${x.email || "(email mancante)"}?`) && status("INVIATO")}>Invia</button>
         )}
         {x.stato !== "ACCETTATO" && x.stato !== "RIFIUTATO" && (
           <button type="button" disabled={pending} className="btn-a-ok flex-[1_1_100px]" onClick={() => status("ACCETTATO")}>Accetta</button>
@@ -264,6 +264,7 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
         {(x.stato === "ACCETTATO" || x.stato === "RIFIUTATO") && !x.fattura && (
           <button type="button" disabled={pending} className="btn-a-light flex-[1_1_140px]" onClick={() => status("BOZZA")}>Riporta in bozza</button>
         )}
+        <a href={`/admin/pdf/preventivo/${x.id}`} target="_blank" rel="noopener" className="btn-a-light flex-[1_1_100px]">PDF</a>
         <button type="button" disabled={pending} className="btn-a-light flex-[1_1_100px]" onClick={() => run(() => duplicateQuote(x.id), (r) => r.data && onSelect(r.data.id))}>Duplica</button>
         {x.stato !== "ACCETTATO" && !x.fattura && (
           <button

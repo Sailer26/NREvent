@@ -1,8 +1,8 @@
 import "server-only";
+import { sendMail } from "@/lib/mail";
 
-// Notifica a NR (info@nr-event.ch). L'invio email vero arriva in un passo successivo:
-// per ora la notifica viene solo scritta nel log del server.
-export async function notifyNR(subject: string, body: string) {
+/** Notifica a NR (NOTIFY_EMAIL, di default info@nr-event.ch). Non blocca mai il form: gli errori finiscono nel log. */
+export async function notifyNR(subject: string, body: string, replyTo?: string) {
   const to = process.env.NOTIFY_EMAIL ?? "info@nr-event.ch";
-  console.info(`[notify] a ${to}: ${subject}\n${body}`);
+  await sendMail({ to, subject, text: body, replyTo }).catch((e) => console.error("[notify]", e));
 }

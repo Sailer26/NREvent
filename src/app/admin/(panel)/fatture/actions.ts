@@ -6,6 +6,10 @@ import { fail, ok, type ActionResult } from "@/lib/admin/result";
 import { todayUTC } from "@/lib/admin/status";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { formatDay } from "@/lib/dates";
+import { firma, sendMail, type MailResult } from "@/lib/mail";
+import { formatCHF } from "@/lib/money";
+import { invoicePdf } from "@/lib/pdf/loaders";
 import { site } from "@/lib/site";
 import { convertToInvoice } from "../preventivi/actions";
 
@@ -33,9 +37,21 @@ export async function updateInvoiceInfo(id: string, input: { cliente: string; em
   return ok("Dati della fattura salvati");
 }
 
+async function emailInvoice(id: string, testo: (f: { codice: string; totale: number; scadenza: Date | null; qr: boolean }) => { subject: string; text: string[] }): Promise<MailResult | null> {
+  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, email: true, totale: true, scadenza: true } });
+  if (!f?.email) return null;
+  const file = await invoicePdf(id);
+  if (!file) return { sent: false, reason: "errore", error: "PDF non generato" };
+  const t = testo({ ...f, qr: !file.qrMissing });
+  return sendMail({ to: f.email, subject: t.subject, text: [...t.text, firma()].join("\n\n"), attachments: [{ filename: file.filename, content: file.pdf }] });
+}
+
+const esito = (r: MailResult | null, email: string) =>
+  r === null ? " (nessuna email del cliente: invia tu il PDF)" : r.sent ? ` e inviata a ${email}` : r.reason === "non-configurato" ? " (email non configurata: invia tu il PDF)" : ` ma l'email non è partita: ${r.error ?? "errore SMTP"}`;
+
 export async function emitInvoice(id: string): Promise<ActionResult> {
   await requireUser();
-  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, indirizzo: true } });
+  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, indirizzo: true, email: true } });
   if (!f) return fail("Fattura non trovata.");
   if (f.stato !== "BOZZA") return fail(`${f.codice} è già emessa.`);
   if (!f.indirizzo) return fail("Prima di emettere indica l'indirizzo di fatturazione.");
@@ -44,8 +60,17 @@ export async function emitInvoice(id: string): Promise<ActionResult> {
     where: { id },
     data: { stato: "EMESSA", emessaIl: oggi, scadenza: new Date(oggi.getTime() + site.company.terminiPagamento * DAY_MS) },
   });
+  const r = await emailInvoice(id, (x) => ({
+    subject: `Fattura ${x.codice} — ${site.company.ragioneSociale}`,
+    text: [
+      "Buongiorno,",
+      `in allegato la fattura ${x.codice} di ${formatCHF(x.totale)}, con scadenza il ${formatDay(x.scadenza)}.${x.qr ? " Per il pagamento puoi usare la sezione QR in fondo al documento." : ""}`,
+      "Grazie per la collaborazione.",
+    ],
+  }));
   refresh();
-  return ok(`${f.codice} emessa`);
+  const msg = `${f.codice} emessa${esito(r, f.email)}`;
+  return r && !r.sent && r.reason === "errore" ? fail(msg) : ok(msg);
 }
 
 export async function markPaid(id: string): Promise<ActionResult> {
@@ -61,13 +86,22 @@ export async function markPaid(id: string): Promise<ActionResult> {
 
 export async function sendReminder(id: string): Promise<ActionResult> {
   await requireUser();
-  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true } });
+  const f = await db.fattura.findUnique({ where: { id }, select: { codice: true, stato: true, cliente: true, email: true, solleciti: true } });
   if (!f) return fail("Fattura non trovata.");
   if (f.stato === "PAGATA") return fail("Fattura già pagata.");
   if (f.stato === "BOZZA") return fail("Emetti prima la fattura.");
+  const r = await emailInvoice(id, (x) => ({
+    subject: `${f.solleciti > 0 ? `${f.solleciti + 1}° sollecito` : "Promemoria di pagamento"}: fattura ${x.codice}`,
+    text: [
+      "Buongiorno,",
+      `dai nostri conti la fattura ${x.codice} di ${formatCHF(x.totale)}, ${x.scadenza && x.scadenza < todayUTC() ? "scaduta" : "con scadenza"} il ${formatDay(x.scadenza)}, risulta ancora aperta. Te la rimandiamo in allegato.`,
+      "Se hai già pagato, considera questo messaggio come non ricevuto. Grazie.",
+    ],
+  }));
+  if (r && !r.sent && r.reason === "errore") return fail(`Sollecito non inviato: ${r.error ?? "errore SMTP"}`);
   await db.fattura.update({ where: { id }, data: { solleciti: { increment: 1 }, ultimoSollecito: new Date() } });
   refresh();
-  return ok(`Sollecito registrato per ${f.cliente} (l'invio email arriverà con la configurazione email)`);
+  return ok(`Sollecito registrato per ${f.cliente}${esito(r, f.email).replace(/^ e inviata/, ": inviato")}`);
 }
 
 export async function deleteDraftInvoice(id: string): Promise<ActionResult> {

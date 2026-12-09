@@ -28,7 +28,7 @@ export type InvoiceDTO = {
 type Filter = "TUTTE" | InvoiceView;
 const VIEWS: InvoiceView[] = ["BOZZA", "EMESSA", "SCADUTA", "PAGATA"];
 
-export function InvoicesView(props: { invoices: InvoiceDTO[]; initialId?: string; daFatturare: { id: string; label: string }[] }) {
+export function InvoicesView(props: { invoices: InvoiceDTO[]; initialId?: string; daFatturare: { id: string; label: string }[]; qrMissing?: string }) {
   return (
     <ToastProvider>
       <Invoices {...props} />
@@ -36,7 +36,7 @@ export function InvoicesView(props: { invoices: InvoiceDTO[]; initialId?: string
   );
 }
 
-function Invoices({ invoices, initialId, daFatturare }: { invoices: InvoiceDTO[]; initialId?: string; daFatturare: { id: string; label: string }[] }) {
+function Invoices({ invoices, initialId, daFatturare, qrMissing }: { invoices: InvoiceDTO[]; initialId?: string; daFatturare: { id: string; label: string }[]; qrMissing?: string }) {
   const { run, pending } = useRun();
   const [filter, setFilter] = useState<Filter>("TUTTE");
   const [selectedId, setSelectedId] = useState(initialId ?? invoices[0]?.id);
@@ -105,13 +105,13 @@ function Invoices({ invoices, initialId, daFatturare }: { invoices: InvoiceDTO[]
             );
           })}
         </section>
-        {sel ? <InvoiceDetail key={sel.id} inv={sel} /> : <section className="panel flex-[2_1_340px] p-7 text-sm text-muted">Nessuna fattura. Converti un preventivo accettato per crearne una.</section>}
+        {sel ? <InvoiceDetail key={sel.id} inv={sel} qrMissing={qrMissing} /> : <section className="panel flex-[2_1_340px] p-7 text-sm text-muted">Nessuna fattura. Converti un preventivo accettato per crearne una.</section>}
       </div>
     </>
   );
 }
 
-function InvoiceDetail({ inv: i }: { inv: InvoiceDTO }) {
+function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: string }) {
   const { run, pending } = useRun();
   const [v, setV] = useState({ cliente: i.cliente, email: i.email, indirizzo: i.indirizzo });
   const draft = i.view === "BOZZA";
@@ -168,16 +168,16 @@ function InvoiceDetail({ inv: i }: { inv: InvoiceDTO }) {
         <div className="flex justify-between border-t border-line pt-2.5 font-display text-lg font-bold"><span>Totale</span><span>{formatCHF(i.totale)}</span></div>
       </div>
 
-      <div className="flex h-[88px] items-center justify-center border border-dashed border-line-strong text-xs tracking-[0.14em] text-muted uppercase">[QR-fattura]</div>
+      {qrMissing && <p className="m-0 border border-dashed border-line-strong p-3 text-[13px] text-muted">PDF senza QR-fattura: {qrMissing} (in <code>src/lib/site.ts</code>).</p>}
 
       <div className="flex flex-wrap gap-2.5">
-        {draft && <button type="button" disabled={pending} className="btn-a-gold flex-[1_1_160px]" onClick={() => run(() => emitInvoice(i.id))}>Emetti fattura</button>}
+        {draft && <button type="button" disabled={pending} className="btn-a-gold flex-[1_1_160px]" onClick={() => window.confirm(`Emettere ${i.codice}? Il numero diventa definitivo${i.email ? ` e la fattura parte via email a ${i.email}` : ""}.`) && run(() => emitInvoice(i.id))}>Emetti fattura</button>}
         {(i.view === "EMESSA" || i.view === "SCADUTA") && (
           <button type="button" disabled={pending} className="btn-a-gold flex-[1_1_160px]" onClick={() => run(() => markPaid(i.id))}>Segna come pagata</button>
         )}
-        <a href={`/admin/stampa/fattura/${i.id}`} target="_blank" rel="noopener" className="btn-a-dark flex-[1_1_100px]">Scarica PDF</a>
+        <a href={`/admin/pdf/fattura/${i.id}`} target="_blank" rel="noopener" className="btn-a-dark flex-[1_1_100px]">Scarica PDF</a>
         {(i.view === "EMESSA" || i.view === "SCADUTA") && (
-          <button type="button" disabled={pending} className="btn-a-light flex-[1_1_100px]" onClick={() => run(() => sendReminder(i.id))}>Sollecito</button>
+          <button type="button" disabled={pending} className="btn-a-light flex-[1_1_100px]" onClick={() => window.confirm(`Inviare un sollecito a ${i.email || i.cliente}?`) && run(() => sendReminder(i.id))}>Sollecito</button>
         )}
         {draft && (
           <button type="button" disabled={pending} className="btn-a-light flex-[1_1_100px] text-err" onClick={() => window.confirm(`Eliminare la bozza ${i.codice}?`) && run(() => deleteDraftInvoice(i.id))}>

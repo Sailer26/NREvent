@@ -45,6 +45,11 @@ services:
     environment:
       DATABASE_URL: postgresql://nrevent:${POSTGRES_PASSWORD}@postgres:5432/nrevent?schema=public
       NOTIFY_EMAIL: ${NOTIFY_EMAIL:-info@nr-event.ch}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-NR Event Solutions <info@nr-event.ch>}
     ports:
       - '127.0.0.1:${APP_HOST_PORT:-3000}:3000'
 

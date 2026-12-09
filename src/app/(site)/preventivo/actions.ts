@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { formatDay, parseDay, rentalDays, toDay } from "@/lib/dates";
+import { after } from "next/server";
+import { firma, sendMail } from "@/lib/mail";
 import { notifyNR } from "@/lib/notify";
 import { nextCode } from "@/lib/numbering";
 import { checkSpam } from "@/lib/spam";
@@ -124,18 +126,37 @@ export async function submitQuote(_prev: QuoteState, formData: FormData): Promis
     });
   });
 
-  await notifyNR(
-    `Nuova richiesta di preventivo ${created.codice}`,
-    [
-      `${d.nome}${d.azienda ? ` (${d.azienda})` : ""} <${d.email}> ${d.telefono ?? ""}`,
-      `${d.tipo} · ${d.luogo ?? "luogo da definire"} · ${formatDay(da)}${a ? ` → ${formatDay(a)}` : ""} (${giorni} giorni)`,
-      d.servizi.length ? `Servizi: ${d.servizi.join(", ")}` : "",
-      ...created.righe.map((r) => `- ${r.quantita} × ${r.descrizione}`),
-      d.note ? `\nNote: ${d.note}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n"),
-  );
+  const righe = created.righe.map((r) => `- ${r.quantita} × ${r.descrizione}`);
+  const quando = a && a.getTime() !== da!.getTime() ? `dal ${formatDay(da)} al ${formatDay(a)}, ${giorni} giorni` : `il ${formatDay(da)}`;
+  after(async () => {
+    await notifyNR(
+      `Nuova richiesta di preventivo ${created.codice}`,
+      [
+        `${d.nome}${d.azienda ? ` (${d.azienda})` : ""} <${d.email}> ${d.telefono ?? ""}`,
+        `${d.tipo} · ${d.luogo ?? "luogo da definire"} · ${quando}`,
+        d.servizi.length ? `Servizi: ${d.servizi.join(", ")}` : "",
+        ...righe,
+        d.note ? `\nNote: ${d.note}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      d.email,
+    );
+    // Conferma di ricezione al cliente.
+    await sendMail({
+      to: d.email,
+      subject: `Abbiamo ricevuto la tua richiesta ${created.codice}`,
+      text: [
+        `Buongiorno ${d.nome.split(" ")[0]},`,
+        `grazie per la richiesta di preventivo ${created.codice} (${d.tipo.toLowerCase()}, ${quando}). Ti rispondiamo al più presto con un'offerta.`,
+        righe.length ? `Materiale richiesto:\n${righe.join("\n")}` : "",
+        "Se vuoi aggiungere qualcosa, rispondi pure a questa email.",
+        firma(),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    });
+  });
 
   return { ref: created.codice, email: d.email };
 }

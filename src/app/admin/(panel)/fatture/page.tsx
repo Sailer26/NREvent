@@ -3,6 +3,8 @@ import { invoiceView, todayUTC } from "@/lib/admin/status";
 import { requireUser } from "@/lib/auth/session";
 import { toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
+import { qrBillData } from "@/lib/qrbill";
+import { site } from "@/lib/site";
 import { InvoicesView, type InvoiceDTO } from "./InvoicesView";
 
 export const metadata: Metadata = { title: "Fatture" };
@@ -36,8 +38,10 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
     arrotondamento: f.arrotondamento,
     totale: f.totale,
   }));
+  const qr = qrBillData(site.company, { codice: "F-0", cliente: "", indirizzo: "", totale: 0 });
   return (
     <InvoicesView
+      qrMissing={"error" in qr ? qr.error : undefined}
       invoices={data}
       initialId={typeof sp.id === "string" ? sp.id : undefined}
       daFatturare={daFatturare.map((q) => ({ id: q.id, label: `${q.codice} · ${q.azienda || q.nome} · ${q.tipoEvento}` }))}

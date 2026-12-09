@@ -6,6 +6,9 @@ import type { StatoPreventivo } from "@/generated/prisma/enums";
 import { fail, ok, type ActionResult } from "@/lib/admin/result";
 import { quoteConflicts, type Conflict } from "@/lib/admin/quotes";
 import { requireUser } from "@/lib/auth/session";
+import { firma, sendMail, type MailResult } from "@/lib/mail";
+import { quotePdf } from "@/lib/pdf/loaders";
+import { site } from "@/lib/site";
 import { parseDay, rentalDays, toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { totals } from "@/lib/money";
@@ -177,14 +180,42 @@ export async function setQuoteStatus(
     where: { id },
     data: { stato, inviatoAt: stato === "INVIATO" ? new Date() : undefined },
   });
+  if (stato === "INVIATO") {
+    const sent = await emailQuote(id, q);
+    if (sent.sent) {
+      refresh();
+      return ok(`${q.codice} inviato via email a ${q.email}`);
+    }
+    if (sent.reason === "errore") {
+      await db.preventivo.update({ where: { id }, data: { stato: q.stato, inviatoAt: null } });
+      return fail(`Email non partita (${sent.error ?? "errore SMTP"}): il preventivo resta ${q.stato.toLowerCase()}.`);
+    }
+    refresh();
+    return ok(`${q.codice} segnato come inviato. Email non configurata: scarica il PDF e mandalo tu a ${q.email}.`);
+  }
   refresh();
   const msg: Record<typeof stato, string> = {
     BOZZA: `${q.codice} riportato in bozza`,
-    INVIATO: `${q.codice} segnato come inviato a ${q.nome}`,
     ACCETTATO: `${q.codice} accettato: il materiale è impegnato nelle date dell'evento`,
     RIFIUTATO: `${q.codice} rifiutato`,
   };
   return ok(msg[stato]);
+}
+
+async function emailQuote(id: string, q: { codice: string; nome: string; email: string }): Promise<MailResult> {
+  const file = await quotePdf(id);
+  if (!file) return { sent: false, reason: "errore", error: "PDF non generato" };
+  return sendMail({
+    to: q.email,
+    subject: `Preventivo ${q.codice} — ${site.company.ragioneSociale}`,
+    text: [
+      `Buongiorno ${q.nome.split(" ")[0]},`,
+      `in allegato trovi il preventivo ${q.codice}. Il materiale viene riservato quando ci confermi l'offerta: basta rispondere a questa email.`,
+      "Per qualsiasi domanda siamo a disposizione.",
+      firma(),
+    ].join("\n\n"),
+    attachments: [{ filename: file.filename, content: file.pdf }],
+  });
 }
 
 export async function duplicateQuote(id: string): Promise<ActionResult<{ id: string }>> {

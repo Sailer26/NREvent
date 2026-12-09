@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { after } from "next/server";
 import { notifyNR } from "@/lib/notify";
 import { checkSpam } from "@/lib/spam";
 import { motivi } from "./motivi";
@@ -41,6 +42,7 @@ export async function sendContact(_prev: ContactState, formData: FormData): Prom
 
   const c = parsed.data;
   await db.contatto.create({ data: { ...c, telefono: c.telefono || null } });
-  await notifyNR(`Nuovo messaggio: ${c.motivo}`, `${c.nome} <${c.email}> ${c.telefono ?? ""}\n\n${c.messaggio}`);
+  // Il messaggio è già salvato: l'email parte dopo la risposta, senza far aspettare il visitatore.
+  after(() => notifyNR(`Nuovo messaggio: ${c.motivo}`, `${c.nome} <${c.email}> ${c.telefono ?? ""}\n\n${c.messaggio}`, c.email));
   return { ok: true, firstName: c.nome.split(" ")[0] };
 }
