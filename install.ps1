@@ -65,6 +65,8 @@ function EnvValue([string]$Name) {
   if (-not $line) { return $null }
   return ($line -replace "^\s*$Name\s*=\s*", '').Trim().Trim('"').Trim("'")
 }
+# Per psql e pg_dump: senza "?schema=public", che serve solo a Prisma e libpq rifiuta.
+function PgUrl { return ((EnvValue 'DATABASE_URL') -replace '\?.*$', '') }
 function Plain([Security.SecureString]$Secure) {
   [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($Secure))
 }
@@ -89,7 +91,7 @@ function CountRows([string]$Table) {
   $q = "SELECT (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I', '$Table'), false, true, '')))[1]::text"
   $previous = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
-  try { $n = & (Join-Path $script:PgBin 'psql.exe') -d (EnvValue 'DATABASE_URL') -tAc $q 2>$null } finally { $ErrorActionPreference = $previous }
+  try { $n = & (Join-Path $script:PgBin 'psql.exe') -d (PgUrl) -tAc $q 2>$null } finally { $ErrorActionPreference = $previous }
   if ("$n".Trim() -match '^\d+$') { return [int]"$n".Trim() } else { return 0 }
 }
 
@@ -233,7 +235,7 @@ function Create-Admin {
 function Backup-Now([string]$Prefix = 'nrevent') {
   New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
   $file = Join-Path $BackupDir ('{0}-{1}.sql' -f $Prefix, (Get-Date -Format 'yyyy-MM-dd-HHmm'))
-  Run 'pg_dump' { & (Join-Path $script:PgBin 'pg_dump.exe') -d (EnvValue 'DATABASE_URL') -f $file }
+  Run 'pg_dump' { & (Join-Path $script:PgBin 'pg_dump.exe') -d (PgUrl) -f $file }
   $size = (Get-Item $file).Length
   if ($size -lt 1024) { throw "il backup $file e' vuoto o quasi ($size byte)" }
   Get-ChildItem $BackupDir -Filter 'nrevent-*.sql' | Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepBackups | Remove-Item -Force
