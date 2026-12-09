@@ -1,4 +1,4 @@
-﻿﻿<#
+﻿<#
 .SYNOPSIS
   Installa e aggiorna NR Event Solutions sul server Windows, come officinaPro: PostgreSQL come servizio,
   Node, app avviata come servizio di Windows con NSSM. Niente Docker.
