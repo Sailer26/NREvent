@@ -3,15 +3,42 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { navLinks } from "@/lib/site";
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
 
+// La voce attiva dipende dall'URL: letta dentro Suspense, così la pagina resta prerenderizzabile.
+function ActiveLinks({ onNavigate }: { onNavigate: () => void }) {
+  return <Links pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+function Links({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+  return (
+    <>
+          {navLinks.map((l) => {
+            const active = isActive(pathname, l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-11 items-center border-b-2 text-sm font-medium no-underline ${
+                  active ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
+    </>
+  );
+}
+
 export function SiteNav() {
-  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   return (
@@ -36,22 +63,9 @@ export function SiteNav() {
           aria-label="Principale"
           className={`${open ? "flex" : "hidden"} absolute inset-x-0 top-[73px] z-20 flex-col gap-0 border-b border-line bg-white px-6 pb-6 lg:static lg:flex lg:flex-row lg:items-center lg:gap-7 lg:border-0 lg:p-0`}
         >
-          {navLinks.map((l) => {
-            const active = isActive(pathname, l.href);
-            return (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center border-b-2 text-sm font-medium no-underline ${
-                  active ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"
-                }`}
-              >
-                {l.label}
-              </Link>
-            );
-          })}
+          <Suspense fallback={<Links pathname="" onNavigate={() => setOpen(false)} />}>
+            <ActiveLinks onNavigate={() => setOpen(false)} />
+          </Suspense>
           <Link
             href="/admin"
             className="mt-3 flex min-h-11 items-center rounded-[2px] border border-line-strong px-3.5 text-[13px] font-semibold text-muted no-underline lg:mt-0"

@@ -5,10 +5,10 @@ import { homeServices, projects } from "@/content/services";
 const sectors = ["Congressi", "Teatri e cinema", "Hotel e ristoranti", "Locali e discoteche", "Eventi aziendali", "Fiere e stand"];
 
 const categories = [
-  { name: "Audio", key: "Audio", text: "Casse, mixer, microfoni e radiomicrofoni." },
-  { name: "Luci", key: "Luci", text: "Teste mobili, proiettori LED e consolle." },
-  { name: "Video e proiezione", key: "Video", text: "Proiettori, schermi e regia video." },
-  { name: "Strutture e arredi", key: "Strutture", text: "Palchi, tensostrutture, capannoni e arredi." },
+  { name: "Audio", key: "audio", text: "Casse, mixer, microfoni e radiomicrofoni." },
+  { name: "Luci", key: "luci", text: "Teste mobili, proiettori LED e consolle." },
+  { name: "Video e proiezione", key: "video", text: "Proiettori, schermi e regia video." },
+  { name: "Strutture e arredi", key: "strutture", text: "Palchi, tensostrutture, capannoni e arredi." },
 ];
 
 const reasons = [

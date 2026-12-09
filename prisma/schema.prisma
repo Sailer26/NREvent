@@ -20,3 +20,113 @@ model Contatto {
 
   @@index([createdAt])
 }
+
+enum Categoria {
+  AUDIO
+  LUCI
+  VIDEO
+  STRUTTURE
+  CAVI
+}
+
+// Articolo a noleggio. Importi in centesimi di CHF.
+model Articolo {
+  id              String     @id @default(cuid())
+  codice          String     @unique // es. AUD-001
+  slug            String     @unique
+  nome            String
+  categoria       Categoria
+  descrizione     String     @default("")
+  dettaglio       String     @default("")
+  specifiche      Json       @default("[]") // [{ etichetta, valore }]
+  prezzoGiorno    Int        @default(0)
+  quantitaTotale  Int        @default(0)
+  inRiparazione   Int        @default(0)
+  // Pezzi fisicamente fuori sede (uscite registrate dal magazzino, non legate a date).
+  fuoriSede       Int        @default(0)
+  pubblico        Boolean    @default(true) // visibile nel catalogo del sito
+  ordine          Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  righe           Riga[]
+  righeKit        KitRiga[]
+}
+
+model Kit {
+  id          String    @id @default(cuid())
+  nome        String
+  descrizione String    @default("")
+  prezzoKit   Int? // centesimi; null = somma delle righe
+  righe       KitRiga[]
+  createdAt   DateTime  @default(now())
+}
+
+model KitRiga {
+  id         String   @id @default(cuid())
+  kitId      String
+  articoloId String
+  quantita   Int
+  kit        Kit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  articolo   Articolo @relation(fields: [articoloId], references: [id])
+
+  @@unique([kitId, articoloId])
+}
+
+enum StatoPreventivo {
+  RICHIESTA
+  BOZZA
+  INVIATO
+  ACCETTATO
+  RIFIUTATO
+}
+
+// Richiesta dal sito (codice RQ-AAAA-NNN) o preventivo creato in admin (P-AAAA-NNN).
+// Solo i preventivi ACCETTATI impegnano il magazzino nelle loro date.
+model Preventivo {
+  id           String          @id @default(cuid())
+  codice       String          @unique
+  stato        StatoPreventivo @default(RICHIESTA)
+  // Cliente
+  nome         String
+  azienda      String?
+  email        String
+  telefono     String?
+  // Evento
+  tipoEvento   String
+  luogo        String?
+  persone      String?
+  dataInizio   DateTime?       @db.Date
+  dataFine     DateTime?       @db.Date
+  giorni       Int             @default(1)
+  servizi      String[]
+  note         String          @default("")
+  consensoAt   DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  righe        Riga[]
+
+  @@index([stato])
+  @@index([dataInizio, dataFine])
+}
+
+// Voce di un preventivo. Senza articolo = voce libera (es. "Tecnico in sala").
+model Riga {
+  id           String     @id @default(cuid())
+  preventivoId String
+  articoloId   String?
+  descrizione  String
+  quantita     Int
+  giorni       Int        @default(1)
+  prezzoUnit   Int        @default(0) // centesimi al giorno
+  ordine       Int        @default(0)
+  preventivo   Preventivo @relation(fields: [preventivoId], references: [id], onDelete: Cascade)
+  articolo     Articolo?  @relation(fields: [articoloId], references: [id])
+
+  @@index([articoloId])
+}
+
+// Contatori per le numerazioni annuali (RQ-2026, P-2026, ...).
+model Contatore {
+  chiave String @id
+  valore Int    @default(0)
+}

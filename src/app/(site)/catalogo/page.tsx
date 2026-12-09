@@ -1,9 +1,49 @@
 import type { Metadata } from "next";
-import { PageHero } from "@/components/site/blocks";
+import { Suspense } from "react";
+import { CartLink } from "@/components/site/CartLink";
+import { getPublicArticles } from "@/lib/catalog";
+import { categoryKey, categoryLabel } from "@/lib/categories";
+import { CatalogBrowser } from "./CatalogBrowser";
 
-export const metadata: Metadata = { title: "Catalogo" };
+export const metadata: Metadata = { title: "Catalogo noleggio" };
 
-// Segnaposto: la pagina completa arriva in un passo successivo.
-export default function Page() {
-  return <PageHero eyebrow="Catalogo" title="Catalogo noleggio in preparazione.">Nel frattempo scrivici: ti mandiamo la disponibilità aggiornata.</PageHero>;
+async function CatalogData() {
+  const rows = await getPublicArticles();
+  const articles = rows.map((a) => ({
+    id: a.id,
+    slug: a.slug,
+    nome: a.nome,
+    descrizione: a.descrizione,
+    cat: categoryKey(a.categoria),
+    catLabel: categoryLabel(a.categoria),
+  }));
+  return <CatalogBrowser articles={articles} />;
+}
+
+export default function CatalogoPage() {
+  return (
+    <>
+      <section className="bg-ink text-white">
+        <div className="container-site flex flex-wrap items-end justify-between gap-8 py-[72px]">
+          <div className="flex max-w-[700px] flex-col gap-5">
+            <span className="eyebrow text-gold">Catalogo noleggio</span>
+            <h1 className="m-0 font-display text-[clamp(32px,4.2vw,52px)] leading-[1.08] font-bold tracking-[-0.015em]">
+              Attrezzature professionali, pronte per il tuo evento.
+            </h1>
+            <p className="m-0 text-[17px] leading-relaxed text-ink-soft">
+              Seleziona gli articoli che ti interessano e invia la richiesta. Nessun pagamento online: ti rispondiamo con un preventivo.
+            </p>
+          </div>
+          <CartLink />
+        </div>
+      </section>
+      <section>
+        <div className="container-site pt-14 pb-24">
+          <Suspense fallback={<p className="text-sm text-muted">Caricamento del catalogo…</p>}>
+            <CatalogData />
+          </Suspense>
+        </div>
+      </section>
+    </>
+  );
 }

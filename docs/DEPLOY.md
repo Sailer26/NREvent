@@ -13,6 +13,12 @@ docker compose --profile app up -d --build
 
 All'avvio il servizio `migrate` applica le migrazioni del database, poi parte `app` su `127.0.0.1:3000`.
 
+Solo la prima volta, per caricare gli articoli e i kit di esempio dei prototipi (da correggere poi in admin):
+
+```bash
+docker compose --profile app run --rm migrate npx prisma db seed
+```
+
 ## Caddy
 
 Aggiungi al `Caddyfile` già usato per officinaPro:

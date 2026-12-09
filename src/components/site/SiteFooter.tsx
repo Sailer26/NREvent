@@ -26,10 +26,10 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-[1_1_200px] flex-col gap-3">
           <span className={footHead}>Noleggio</span>
-          <Link href="/catalogo?categoria=Audio" className={footLink}>Audio</Link>
-          <Link href="/catalogo?categoria=Luci" className={footLink}>Luci</Link>
-          <Link href="/catalogo?categoria=Video" className={footLink}>Video e proiezione</Link>
-          <Link href="/catalogo?categoria=Strutture" className={footLink}>Strutture e arredi</Link>
+          <Link href="/catalogo?categoria=audio" className={footLink}>Audio</Link>
+          <Link href="/catalogo?categoria=luci" className={footLink}>Luci</Link>
+          <Link href="/catalogo?categoria=video" className={footLink}>Video e proiezione</Link>
+          <Link href="/catalogo?categoria=strutture" className={footLink}>Strutture e arredi</Link>
         </div>
         <div className="flex flex-[1_1_220px] flex-col gap-3 text-sm">
           <span className={footHead}>Contatti</span>

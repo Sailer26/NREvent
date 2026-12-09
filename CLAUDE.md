@@ -26,7 +26,7 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 
 ## Piano a passi
 1. Layout pubblico + modulo contatti su DB — **fatto**.
-2. Catalogo + carrello + preventivo con DB e disponibilità per date.
+2. Catalogo + carrello + preventivo con DB e disponibilità per date — **fatto**.
 3. Admin (login multi-utente, preventivi, fatture, magazzino, kit, dashboard).
 4. Email (SMTP) e messa in produzione.
 
@@ -36,10 +36,19 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `
 - Admin preventivi: tab per stato (Richiesta, Bozza, Inviato, Accettato, Rifiutato), ricerca, voci modificabili, listino per articolo, imponibile + IVA 8.1% = totale (CHF), azioni Invia/Duplica/Accetta/Rifiuta/Converti in fattura, nuovo `P-AAAA-NNN`.
 - Admin dashboard, fatture, magazzino, kit: vedi i file in `docs/design/`.
 
+## Disponibilità (src/lib/availability.ts)
+- Pezzi liberi in un intervallo = totale − in riparazione − **picco giornaliero** dei pezzi nei preventivi **ACCETTATI** che toccano quelle date.
+- Richieste, bozze e preventivi inviati non impegnano il magazzino. `fuoriSede` è lo stato fisico attuale, non entra nel calcolo per date.
+- Il sito mostra solo "disponibile / limitata (N) / non disponibile"; la richiesta parte comunque.
+
 ## Convenzioni
+- Importi in centesimi di CHF (Int). Giorni di noleggio: primo e ultimo compresi (`rentalDays`).
+- Letture DB nelle pagine: `connection()` + `<Suspense>` (vedi `src/lib/catalog.ts`), così la build non tocca il database.
+- Hook che leggono l'URL (`usePathname`, `useSearchParams`) solo dentro `<Suspense>`.
+- Carrello: `src/lib/cart.ts` (localStorage `nr_cart`: articoli + date scelte).
 - Form pubblici: validazione zod lato server, anti-spam in `src/lib/spam.ts` (honeypot, tempo minimo, limite per IP) applicato dopo la validazione.
 - Invia i form con `onSubmit` + `startTransition(() => action(fd))`, non con `action={...}`: React altrimenti svuota il modulo anche in caso di errori.
 - Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
 
 ## Comandi
-`npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `docker compose up -d postgres` (DB locale su 5434).
+`npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `npx prisma db seed` (articoli e kit di esempio) · `docker compose up -d postgres` (DB locale su 5434).
