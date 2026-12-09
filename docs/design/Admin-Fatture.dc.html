@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Fatture — Admin NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF; display: flex; flex-wrap: wrap; min-height: 100vh">
+
+<div style="flex: 0 0 260px; max-width: 100%; align-self: stretch; background: #0E0E0E">
+<dc-import name="AdminSide" active="invoices" hint-size="260px,100%"></dc-import>
+</div>
+
+<main style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 36px 40px 64px; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 32px; letter-spacing: -0.01em">Fatture</h1>
+<span style="font-size: 14px; color: #5C5A52">Emissione, incassi e solleciti</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6B5210; background: #F6EBC7; padding: 8px 12px; border-radius: 2px">Dati di esempio</span>
+<button type="button" style="cursor: pointer; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 22px; min-height: 44px; border-radius: 2px" onClick="{{newInv}}">Nuova fattura</button>
+</div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #0E0E0E; color: #FFFFFF; border-left: 4px solid #C9A94A; padding: 14px 18px; font-size: 14px">{{toast}}</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 22px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5C5A52">Da incassare</span><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 28px; line-height: 1">{{kpi.open}}</span></div>
+<div style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #8A2A1E; padding: 22px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5C5A52">Scadute</span><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 28px; line-height: 1; color: #8A2A1E">{{kpi.late}}</span></div>
+<div style="flex: 1 1 220px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #2F5D2A; padding: 22px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #5C5A52">Incassato</span><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 28px; line-height: 1">{{kpi.paid}}</span></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button type="button" onClick="{{t.pick}}" style="cursor: pointer; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 2px; background: {{t.bg}}; color: {{t.fg}}; border: 1px solid {{t.border}}">{{t.label}}</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section style="flex: 3 1 460px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; display: flex; flex-direction: column">
+<div style="display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #E4DFD0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5A52; font-weight: 600"><span style="flex: 1.1">Numero</span><span style="flex: 2">Cliente</span><span style="flex: 1.2">Scadenza</span><span style="flex: 1.3; text-align: right">Importo</span><span style="flex: 1.1; text-align: right">Stato</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<button type="button" onClick="{{r.pick}}" style="cursor: pointer; text-align: left; display: flex; align-items: center; gap: 12px; padding: 16px 20px; border: 0; border-bottom: 1px solid #EFEBDD; border-left: 3px solid {{r.line}}; background: {{r.bg}}; font-family: 'Inter', sans-serif; font-size: 14px; color: #0E0E0E; width: 100%; box-sizing: border-box">
+<span style="flex: 1.1; font-weight: 600">{{r.id}}</span>
+<span style="flex: 2">{{r.client}}</span>
+<span style="flex: 1.2; color: #5C5A52">{{r.due}}</span>
+<span style="flex: 1.3; text-align: right">{{r.total}}</span>
+<span style="flex: 1.1; text-align: right"><span style="display: inline-block; background: {{r.chipBg}}; color: {{r.chipFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 2px">{{r.status}}</span></span>
+</button>
+</sc-for>
+</section>
+
+<section style="flex: 2 1 340px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 28px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 22px">{{sel.id}}</span>
+<span style="font-size: 14px; color: #5C5A52">{{sel.client}}</span>
+<span style="font-size: 14px; color: #5C5A52">Emessa il {{sel.issued}} · scade il {{sel.due}}</span>
+</div>
+<span style="background: {{sel.chipBg}}; color: {{sel.chipFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 2px">{{sel.status}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid #E4DFD0; border-bottom: 1px solid #E4DFD0">
+<span style="font-size: 14px; font-weight: 600">Noleggio attrezzature e servizi tecnici</span>
+<span style="font-size: 13px; color: #5C5A52">Rif. {{sel.ref}} · pagamento a 30 giorni</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<div style="display: flex; justify-content: space-between"><span style="color: #5C5A52">Imponibile</span><span>{{sel.sub}}</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #5C5A52">IVA 8.1%</span><span>{{sel.vat}}</span></div>
+<div style="display: flex; justify-content: space-between; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px; padding-top: 10px; border-top: 1px solid #E4DFD0"><span>Totale</span><span>{{sel.total}}</span></div>
+</div>
+<div style="height: 88px; box-sizing: border-box; border: 1px dashed #CFC9B6; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #5C5A52">[QR-fattura]</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="cursor: pointer; flex: 1 1 160px; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{pay}}">{{sel.mainLabel}}</button>
+<button type="button" style="cursor: pointer; flex: 1 1 100px; border: 1px solid #0E0E0E; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{pdf}}">Scarica PDF</button>
+<button type="button" style="cursor: pointer; flex: 1 1 100px; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{remind}}">Sollecito</button>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { filter: 'Tutte', selected: 'F-2026-112', invoices: null, toast: '' };
+}
+renderVals() {
+const fmt = (n) => {
+const parts = n.toFixed(2).split('.');
+return 'CHF ' + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, "'") + '.' + parts[1];
+};
+const chip = {
+Bozza: { bg: '#ECE9DF', fg: '#5C5A52' },
+Emessa: { bg: '#F6EBC7', fg: '#6B5210' },
+Pagata: { bg: '#E3EDDF', fg: '#2F5D2A' },
+Scaduta: { bg: '#F5DCD8', fg: '#8A2A1E' }
+};
+const base = this.state.invoices || [
+{ id: 'F-2026-120', client: 'Cliente A SA', issued: '—', due: '—', ref: 'P-2026-041', status: 'Bozza', total: 2421.44 },
+{ id: 'F-2026-119', client: 'Hotel J', issued: '10.11.2026', due: '10.12.2026', ref: 'P-2026-039', status: 'Emessa', total: 980 },
+{ id: 'F-2026-118', client: 'Cliente I', issued: '03.11.2026', due: '03.12.2026', ref: 'P-2026-037', status: 'Emessa', total: 2420 },
+{ id: 'F-2026-115', client: 'Cliente G', issued: '12.10.2026', due: '11.11.2026', ref: 'P-2026-033', status: 'Scaduta', total: 1350 },
+{ id: 'F-2026-112', client: 'Cliente F SA', issued: '02.10.2026', due: '01.11.2026', ref: 'P-2026-031', status: 'Scaduta', total: 1800 },
+{ id: 'F-2026-109', client: 'Associazione K', issued: '20.09.2026', due: '20.10.2026', ref: 'P-2026-028', status: 'Pagata', total: 2750 }
+];
+const data = base.map((i) => {
+const sub = i.total / 1.081;
+return { ...i, sub, vat: i.total - sub };
+});
+const f = this.state.filter;
+const sel = data.find((i) => i.id === this.state.selected) || data[0];
+const names = ['Tutte', 'Bozza', 'Emessa', 'Scaduta', 'Pagata'];
+const sum = (st) => data.filter((i) => st.indexOf(i.status) >= 0).reduce((s, i) => s + i.total, 0);
+const st = this.state;
+const say = (m) => {
+this.setState({ toast: m });
+setTimeout(() => this.setState({ toast: '' }), 2500);
+};
+const upd = (fn) => base.map((x) => (x.id === sel.id ? fn(x) : x));
+return {
+toast: st.toast,
+newInv: () => {
+const n = Math.max.apply(null, base.map((x) => parseInt(x.id.slice(7), 10))) + 1;
+const id = 'F-2026-' + String(n).padStart(3, '0');
+this.setState({ invoices: base.concat([{ id: id, client: '[Cliente]', issued: '—', due: '—', ref: '—', status: 'Bozza', total: 0 }]), selected: id, filter: 'Tutte' });
+say('Creata ' + id + ' in bozza');
+},
+pay: () => {
+if (sel.status === 'Pagata') { say('Fattura già pagata'); return; }
+if (sel.status === 'Bozza') {
+this.setState({ invoices: upd((x) => ({ ...x, status: 'Emessa', issued: '23.11.2026', due: '23.12.2026' })) });
+say(sel.id + ' emessa');
+return;
+}
+this.setState({ invoices: upd((x) => ({ ...x, status: 'Pagata' })) });
+say('Pagamento registrato per ' + sel.id);
+},
+remind: () => {
+if (sel.status === 'Pagata') { say('Fattura già pagata'); return; }
+if (sel.status === 'Bozza') { say('Emetti prima la fattura'); return; }
+say('Sollecito inviato a ' + sel.client);
+},
+pdf: () => say('Scaricato ' + sel.id + '.pdf'),
+kpi: { open: fmt(sum(['Emessa', 'Scaduta'])), late: fmt(sum(['Scaduta'])), paid: fmt(sum(['Pagata'])) },
+tabs: names.map((n) => {
+const count = n === 'Tutte' ? data.length : data.filter((i) => i.status === n).length;
+return {
+label: n + ' (' + count + ')',
+bg: n === f ? '#0E0E0E' : '#FFFFFF',
+fg: n === f ? '#FFFFFF' : '#0E0E0E',
+border: n === f ? '#0E0E0E' : '#CFC9B6',
+pick: () => this.setState({ filter: n })
+};
+}),
+rows: data.filter((i) => f === 'Tutte' || i.status === f).map((i) => ({
+id: i.id,
+client: i.client,
+due: i.due,
+total: fmt(i.total),
+status: i.status,
+chipBg: chip[i.status].bg,
+chipFg: chip[i.status].fg,
+bg: i.id === sel.id ? '#F7F5EF' : '#FFFFFF',
+line: i.id === sel.id ? '#C9A94A' : 'transparent',
+pick: () => this.setState({ selected: i.id })
+})),
+sel: {
+id: sel.id,
+client: sel.client,
+issued: sel.issued,
+due: sel.due,
+ref: sel.ref,
+mainLabel: sel.status === 'Bozza' ? 'Emetti fattura' : 'Segna come pagata',
+status: sel.status,
+chipBg: chip[sel.status].bg,
+chipFg: chip[sel.status].fg,
+sub: fmt(sel.sub),
+vat: fmt(sel.vat),
+total: fmt(sel.total)
+}
+};
+}
+}
+</script>
+</body>
+</html>

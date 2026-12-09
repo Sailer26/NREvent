@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Kit di noleggio — Admin NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF; display: flex; flex-wrap: wrap; min-height: 100vh">
+
+<div style="flex: 0 0 260px; max-width: 100%; align-self: stretch; background: #0E0E0E">
+<dc-import name="AdminSide" active="kits" hint-size="260px,100%"></dc-import>
+</div>
+
+<main style="flex: 1 1 640px; min-width: 0; box-sizing: border-box; padding: 36px 40px 64px; display: flex; flex-direction: column; gap: 28px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 32px; letter-spacing: -0.01em">Kit di noleggio</h1>
+<span style="font-size: 14px; color: #5C5A52">Pacchetti di attrezzature pronti da inserire nei preventivi</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #6B5210; background: #F6EBC7; padding: 8px 12px; border-radius: 2px">Dati di esempio</span>
+<button type="button" style="cursor: pointer; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 22px; min-height: 44px; border-radius: 2px" onClick="{{newKit}}">Nuovo kit</button>
+</div>
+</header>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #0E0E0E; color: #FFFFFF; border-left: 4px solid #C9A94A; padding: 14px 18px; font-size: 14px">{{toast}}</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section style="flex: 2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{kits}}" as="k" hint-placeholder-count="4">
+<button type="button" onClick="{{k.pick}}" style="cursor: pointer; text-align: left; box-sizing: border-box; width: 100%; background: {{k.bg}}; border: 1px solid #E4DFD0; border-left: 4px solid {{k.line}}; padding: 20px; display: flex; flex-direction: column; gap: 10px; font-family: 'Inter', sans-serif; color: #0E0E0E">
+<span style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.2">{{k.name}}</span><span style="background: {{k.chipBg}}; color: {{k.chipFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 2px; white-space: nowrap">{{k.chip}}</span></span>
+<span style="font-size: 14px; color: #5C5A52">{{k.count}} articoli · {{k.price}} al giorno</span>
+</button>
+</sc-for>
+</section>
+
+<section style="flex: 3 1 460px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 24px">{{sel.name}}</span>
+<sc-if value="{{editing}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px">
+<label for="kn" style="font-size: 13px; font-weight: 600">Nome del kit</label>
+<input id="kn" type="text" value="{{sel.name}}" onInput="{{rename}}" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 14px">
+</div>
+</sc-if>
+<span style="font-size: 14px; line-height: 1.6; color: #5C5A52">{{sel.desc}}</span>
+</div>
+
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #E4DFD0; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #5C5A52; font-weight: 600"><span style="flex: 3">Articolo</span><span style="flex: 0.8; text-align: right">Qtà</span><span style="flex: 1.6; text-align: right">Magazzino</span><span style="flex: 1.4; text-align: right">Al giorno</span></div>
+<sc-for list="{{sel.items}}" as="i" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #EFEBDD; font-size: 14px">
+<span style="flex: 3; font-weight: 600">{{i.name}}</span>
+<span style="flex: 0.8; text-align: right">{{i.qty}}</span>
+<span style="flex: 1.6; text-align: right"><span style="display: inline-block; background: {{i.chipBg}}; color: {{i.chipFg}}; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 2px">{{i.chip}}</span></span>
+<span style="flex: 1.4; text-align: right; color: #5C5A52">{{i.amount}}</span>
+<sc-if value="{{i.edit}}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 4px">
+<button type="button" aria-label="Diminuisci quantità" onClick="{{i.minus}}" style="cursor: pointer; width: 44px; height: 44px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-size: 18px">−</button>
+<button type="button" aria-label="Aumenta quantità" onClick="{{i.plus}}" style="cursor: pointer; width: 44px; height: 44px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-size: 18px">+</button>
+<button type="button" aria-label="Rimuovi dal kit" onClick="{{i.remove}}" style="cursor: pointer; width: 44px; height: 44px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-size: 18px">×</button>
+</span>
+</sc-if>
+</div>
+</sc-for>
+<button type="button" style="cursor: pointer; align-self: flex-start; margin-top: 14px; border: 1px dashed #A89B6E; background: transparent; color: #0E0E0E; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 2px" onClick="{{addItem}}">Aggiungi articolo al kit</button>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; padding-top: 6px">
+<div style="display: flex; justify-content: space-between"><span style="color: #5C5A52">Somma dei singoli articoli</span><span>{{sel.sum}}</span></div>
+<div style="display: flex; justify-content: space-between"><span style="color: #5C5A52">Risparmio per il cliente</span><span style="color: #2F5D2A; font-weight: 600">{{sel.save}}</span></div>
+<div style="display: flex; justify-content: space-between; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px; padding-top: 10px; border-top: 1px solid #E4DFD0"><span>Prezzo kit al giorno</span><span>{{sel.kitPrice}}</span></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="Admin-Preventivi.dc.html" style="flex: 1 1 200px; text-decoration: none; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 2px">Aggiungi a un preventivo</a>
+<button type="button" style="cursor: pointer; flex: 1 1 100px; border: 1px solid #0E0E0E; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{toggleEdit}}">{{editLabel}}</button>
+<button type="button" style="cursor: pointer; flex: 1 1 100px; border: 1px solid #CFC9B6; background: #FFFFFF; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; min-height: 44px; border-radius: 2px" onClick="{{dup}}">Duplica</button>
+</div>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { selected: 'conf', list: null, editing: false, toast: '' };
+}
+renderVals() {
+const fmt = (n) => 'CHF ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+const stock = {
+'Cassa attiva': { price: 90, avail: 7 },
+'Mixer digitale': { price: 150, avail: 1 },
+'Radiomicrofoni': { price: 40, avail: 2 },
+'Videoproiettore': { price: 300, avail: 2 },
+'Line array compatto': { price: 180, avail: 4 },
+'Testa mobile LED': { price: 55, avail: 4 },
+'Consolle luci': { price: 120, avail: 1 },
+'Palco modulare': { price: 600, avail: 18 },
+'Proiettore LED': { price: 30, avail: 10 }
+};
+const base = this.state.list || [
+{ id: 'conf', name: 'Kit Conferenza', kitPrice: 650, desc: 'Audio e proiezione per una piccola sala. [Descrizione e uso consigliato]', items: [['Cassa attiva', 2], ['Mixer digitale', 1], ['Radiomicrofoni', 2], ['Videoproiettore', 1]] },
+{ id: 'sera', name: 'Kit Serata musicale', kitPrice: 780, desc: 'Impianto audio e luci per serate e piccoli concerti. [Descrizione e uso consigliato]', items: [['Line array compatto', 2], ['Testa mobile LED', 4], ['Consolle luci', 1], ['Mixer digitale', 1]] },
+{ id: 'ass', name: 'Kit Assemblea', kitPrice: 790, desc: 'Microfoni, audio e proiezione per assemblee. [Descrizione e uso consigliato]', items: [['Radiomicrofoni', 6], ['Mixer digitale', 1], ['Videoproiettore', 1], ['Cassa attiva', 2]] },
+{ id: 'pal', name: 'Kit Palco piccolo', kitPrice: 1190, desc: 'Palco con audio e luci essenziali. [Descrizione e uso consigliato]', items: [['Palco modulare', 1], ['Proiettore LED', 8], ['Consolle luci', 1], ['Cassa attiva', 4]] }
+];
+const kits = base.map((k) => {
+const items = k.items.map((it) => {
+const s = stock[it[0]];
+const ok = s.avail >= it[1];
+return {
+name: it[0],
+qty: it[1],
+ok: ok,
+chip: ok ? 'Disponibile' : 'Solo ' + s.avail + ' su ' + it[1],
+chipBg: ok ? '#E3EDDF' : '#F5DCD8',
+chipFg: ok ? '#2F5D2A' : '#8A2A1E',
+raw: s.price * it[1]
+};
+});
+const sum = items.reduce((t, i) => t + i.raw, 0);
+const kp = k.kitPrice == null ? Math.round((sum * 0.92) / 10) * 10 : k.kitPrice;
+return { ...k, items, sum, kitPrice: kp, complete: items.length > 0 && items.every((i) => i.ok) };
+});
+const sid = this.state.selected;
+const sel = kits.find((k) => k.id === sid) || kits[0];
+const st = this.state;
+const say = (m) => {
+this.setState({ toast: m });
+setTimeout(() => this.setState({ toast: '' }), 2500);
+};
+const upd = (fn) => base.map((k) => (k.id === sel.id ? fn(k) : k));
+const raw = base.find((k) => k.id === sel.id) || base[0];
+return {
+toast: st.toast,
+editing: st.editing,
+editLabel: st.editing ? 'Fine modifica' : 'Modifica',
+toggleEdit: () => this.setState({ editing: !st.editing }),
+rename: (e) => this.setState({ list: upd((k) => ({ ...k, name: e.target.value })) }),
+newKit: () => {
+const id = 'k' + Date.now();
+this.setState({ list: base.concat([{ id: id, name: 'Nuovo kit', kitPrice: null, desc: '[Descrizione e uso consigliato]', items: [] }]), selected: id, editing: true });
+say('Nuovo kit creato: aggiungi gli articoli');
+},
+addItem: () => {
+const free = Object.keys(stock).filter((n) => !raw.items.some((it) => it[0] === n));
+if (!free.length) { say('Tutti gli articoli sono già nel kit'); return; }
+this.setState({ list: upd((k) => ({ ...k, items: k.items.concat([[free[0], 1]]) })) });
+say('Aggiunto: ' + free[0]);
+},
+dup: () => {
+const id = 'k' + Date.now();
+this.setState({ list: base.concat([{ ...raw, id: id, name: raw.name + ' (copia)', items: raw.items.map((it) => [it[0], it[1]]) }]), selected: id });
+say('Creata copia del kit');
+},
+kits: kits.map((k) => ({
+name: k.name,
+count: k.items.length,
+price: fmt(k.kitPrice),
+chip: k.complete ? 'Completo' : 'Parziale',
+chipBg: k.complete ? '#E3EDDF' : '#F5DCD8',
+chipFg: k.complete ? '#2F5D2A' : '#8A2A1E',
+bg: k.id === sel.id ? '#F7F5EF' : '#FFFFFF',
+line: k.id === sel.id ? '#C9A94A' : 'transparent',
+pick: () => this.setState({ selected: k.id, editing: false })
+})),
+sel: {
+name: sel.name,
+desc: sel.desc,
+items: sel.items.map((i, idx) => ({
+name: i.name,
+qty: i.qty,
+chip: i.chip,
+chipBg: i.chipBg,
+chipFg: i.chipFg,
+amount: fmt(i.raw),
+edit: st.editing,
+plus: () => this.setState({ list: upd((k) => ({ ...k, items: k.items.map((it, j) => (j === idx ? [it[0], it[1] + 1] : it)) })) }),
+minus: () => this.setState({ list: upd((k) => ({ ...k, items: k.items.map((it, j) => (j === idx ? [it[0], Math.max(1, it[1] - 1)] : it)) })) }),
+remove: () => this.setState({ list: upd((k) => ({ ...k, items: k.items.filter((it, j) => j !== idx) })) })
+})),
+sum: fmt(sel.sum),
+save: fmt(sel.sum - sel.kitPrice),
+kitPrice: fmt(sel.kitPrice)
+}
+};
+}
+}
+</script>
+</body>
+</html>

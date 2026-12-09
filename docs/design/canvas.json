@@ -1,0 +1,227 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-23T17:40:00Z"
+  },
+  "title": "NR Event Solutions — Sito e Admin",
+  "launch": {
+    "view": "focused",
+    "file": "Main.dc.html"
+  },
+  "pages": [
+    {
+      "id": "pub",
+      "name": "Sito pubblico"
+    },
+    {
+      "id": "adm",
+      "name": "Pannello admin"
+    },
+    {
+      "id": "cmp",
+      "name": "Componenti"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2600,
+      "title": "Home",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ChiSiamo.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1900,
+      "title": "Chi siamo",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Servizi.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 2300,
+      "title": "Servizi",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Progetti.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1900,
+      "title": "Progetti",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Catalogo.dc.html": {
+      "x": 0,
+      "y": 2720,
+      "w": 1440,
+      "h": 2100,
+      "title": "Catalogo noleggio",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Prodotto.dc.html": {
+      "x": 1520,
+      "y": 2720,
+      "w": 1440,
+      "h": 1800,
+      "title": "Dettaglio prodotto",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Preventivo.dc.html": {
+      "x": 3040,
+      "y": 2720,
+      "w": 1440,
+      "h": 1900,
+      "title": "Richiesta preventivo",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Contatti.dc.html": {
+      "x": 4560,
+      "y": 2720,
+      "w": 1440,
+      "h": 1500,
+      "title": "Contatti",
+      "page": "pub",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Admin-Dashboard.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1200,
+      "title": "Admin — Dashboard",
+      "page": "adm",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Admin-Preventivi.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "Admin — Preventivi",
+      "page": "adm",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Admin-Fatture.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1300,
+      "title": "Admin — Fatture",
+      "page": "adm",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Admin-Magazzino.dc.html": {
+      "x": 0,
+      "y": 1420,
+      "w": 1440,
+      "h": 1500,
+      "title": "Admin — Magazzino",
+      "page": "adm",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Admin-Kit.dc.html": {
+      "x": 1520,
+      "y": 1420,
+      "w": 1440,
+      "h": 1500,
+      "title": "Admin — Kit di noleggio",
+      "page": "adm",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SiteNav.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 76,
+      "title": "Componente — Menu sito",
+      "page": "cmp"
+    },
+    "SiteFooter.dc.html": {
+      "x": 0,
+      "y": 196,
+      "w": 1440,
+      "h": 420,
+      "title": "Componente — Footer sito",
+      "page": "cmp"
+    },
+    "AdminSide.dc.html": {
+      "x": 0,
+      "y": 736,
+      "w": 260,
+      "h": 1000,
+      "title": "Componente — Menu admin",
+      "page": "cmp"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ChiSiamo.dc.html",
+    "Servizi.dc.html",
+    "Progetti.dc.html",
+    "Catalogo.dc.html",
+    "Prodotto.dc.html",
+    "Preventivo.dc.html",
+    "Contatti.dc.html",
+    "Admin-Dashboard.dc.html",
+    "Admin-Preventivi.dc.html",
+    "Admin-Fatture.dc.html",
+    "Admin-Magazzino.dc.html",
+    "Admin-Kit.dc.html",
+    "SiteNav.dc.html",
+    "SiteFooter.dc.html",
+    "AdminSide.dc.html"
+  ],
+  "notes": {
+    "t_pub": {
+      "x": 0,
+      "y": -300,
+      "text": "Sito pubblico",
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "pub"
+    },
+    "t_adm": {
+      "x": 0,
+      "y": -300,
+      "text": "Pannello admin",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "adm"
+    },
+    "t_cmp": {
+      "x": 0,
+      "y": -300,
+      "text": "Componenti condivisi",
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "cmp"
+    }
+  },
+  "designSystems": []
+}

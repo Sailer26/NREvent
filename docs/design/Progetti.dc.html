@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Progetti — NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF">
+<dc-import name="SiteNav" active="projects" hint-size="100%,76px"></dc-import>
+
+<section style="background: #0E0E0E; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 24px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #C9A94A">Progetti</span>
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(34px, 4.6vw, 56px); line-height: 1.08; letter-spacing: -0.015em; max-width: 880px">Eventi e installazioni che portano la nostra firma.</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #C9C7BE; max-width: 680px">Una selezione dei lavori più recenti. Filtra per tipo di progetto.</p>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 96px; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="5">
+<button type="button" onClick="{{f.pick}}" style="cursor: pointer; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 22px; border-radius: 2px; background: {{f.bg}}; color: {{f.fg}}; border: 1px solid {{f.border}}">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 40px 24px">
+<sc-for list="{{projects}}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="height: 260px; background: repeating-linear-gradient(135deg, #ECE8DA 0px, #ECE8DA 14px, #E4DFD0 14px, #E4DFD0 28px); display: flex; align-items: flex-end; padding: 16px; box-sizing: border-box"><span style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #5C5A52">[Foto evento]</span></div>
+<span style="font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; font-weight: 600">{{p.kind}}</span>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 20px; line-height: 1.25">{{p.title}}</span>
+<span style="font-size: 14px; color: #5C5A52">{{p.services}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="background: #C9A94A">
+<div style="max-width: 1200px; margin: 0 auto; padding: 64px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 28px">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 32px; line-height: 1.15; color: #0E0E0E; max-width: 640px">Il prossimo progetto potrebbe essere il tuo.</h2>
+<a href="Preventivo.dc.html" style="text-decoration: none; background: #0E0E0E; color: #FFFFFF; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 32px; min-height: 56px; display: flex; align-items: center; border-radius: 2px">Richiedi un preventivo</a>
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { filter: 'Tutti' };
+}
+renderVals() {
+const all = [
+{ kind: 'Congresso', title: '[Nome evento] — [Località], [Anno]', services: 'Audio, proiezione, traduzione simultanea' },
+{ kind: 'Concerto', title: '[Nome evento] — [Località], [Anno]', services: 'Palco, audio, luci' },
+{ kind: 'Installazione', title: '[Nome progetto] — [Località], [Anno]', services: 'Impianto audio-video fisso' },
+{ kind: 'Struttura', title: '[Nome evento] — [Località], [Anno]', services: 'Tensostruttura e arredi' },
+{ kind: 'Congresso', title: '[Nome evento] — [Località], [Anno]', services: 'Regia video, microfoni, registrazione' },
+{ kind: 'Concerto', title: '[Nome evento] — [Località], [Anno]', services: 'Audio, luci, video' }
+];
+const labels = ['Tutti', 'Congresso', 'Concerto', 'Installazione', 'Struttura'];
+const f = this.state.filter;
+return {
+filters: labels.map((l) => ({
+label: l,
+bg: l === f ? '#0E0E0E' : '#FFFFFF',
+fg: l === f ? '#FFFFFF' : '#0E0E0E',
+border: l === f ? '#0E0E0E' : '#CFC9B6',
+pick: () => this.setState({ filter: l })
+})),
+projects: all.filter((p) => f === 'Tutti' || p.kind === f)
+};
+}
+}
+</script>
+</body>
+</html>

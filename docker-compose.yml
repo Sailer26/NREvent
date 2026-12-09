@@ -1,0 +1,52 @@
+# Sviluppo: `docker compose up -d postgres` avvia solo il database (l'app gira con `npm run dev`).
+# Produzione sulla VPS: `docker compose --profile app up -d --build` (servono POSTGRES_PASSWORD in .env).
+# Porte pubblicate solo su 127.0.0.1: davanti c'è Caddy (vedi docs/DEPLOY.md), come per officinaPro.
+# Porte scelte per convivere con officinaPro (5000 app, 5433 db) sulla stessa VPS.
+name: nrevent
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nrevent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: nrevent
+    ports:
+      - '127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nrevent -d nrevent']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    profiles: ['app']
+    build:
+      context: .
+      target: migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://nrevent:${POSTGRES_PASSWORD}@postgres:5432/nrevent?schema=public
+
+  app:
+    profiles: ['app']
+    build:
+      context: .
+      target: runtime
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://nrevent:${POSTGRES_PASSWORD}@postgres:5432/nrevent?schema=public
+      NOTIFY_EMAIL: ${NOTIFY_EMAIL:-info@nr-event.ch}
+    ports:
+      - '127.0.0.1:${APP_HOST_PORT:-3000}:3000'
+
+volumes:
+  pgdata:

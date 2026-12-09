@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Messaggi inviati dal modulo /contatti.
+model Contatto {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String
+  telefono  String?
+  motivo    String
+  messaggio String
+  letto     Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

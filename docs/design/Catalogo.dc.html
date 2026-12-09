@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Catalogo noleggio — NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF">
+<dc-import name="SiteNav" active="catalog" hint-size="100%,76px"></dc-import>
+
+<section style="background: #0E0E0E; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 20px; max-width: 700px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #C9A94A">Catalogo noleggio</span>
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.08; letter-spacing: -0.015em">Attrezzature professionali, pronte per il tuo evento.</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C7BE">Seleziona gli articoli che ti interessano e invia la richiesta. Nessun pagamento online: ti rispondiamo con un preventivo.</p>
+</div>
+<a href="Preventivo.dc.html" style="text-decoration: none; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 28px; min-height: 52px; display: flex; align-items: center; gap: 12px; border-radius: 2px">Preventivo<span style="background: #0E0E0E; color: #C9A94A; min-width: 28px; height: 28px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px">{{count}}</span></a>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 96px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+<aside style="flex: 0 0 220px; max-width: 100%; display: flex; flex-direction: column; gap: 8px">
+<label for="q" style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B">Cerca</label>
+<input id="q" type="search" value="{{q}}" placeholder="Nome articolo" onInput="{{onSearch}}" style="height: 44px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px">
+<button type="button" onClick="{{toggleSort}}" style="cursor: pointer; text-align: left; font-family: 'Inter', sans-serif; font-size: 14px; min-height: 44px; padding: 0 12px; border-radius: 2px; background: #FFFFFF; color: #0E0E0E; border: 1px solid #CFC9B6; margin-bottom: 12px">{{sortLabel}}</button>
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; margin-bottom: 8px">Categorie</span>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<button type="button" onClick="{{c.pick}}" style="cursor: pointer; text-align: left; font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 2px; background: {{c.bg}}; color: {{c.fg}}; border: 1px solid {{c.border}}">{{c.label}}</button>
+</sc-for>
+</aside>
+<div style="flex: 1 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 14px; color: #5C5A52">{{resultCount}}</span>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 1px solid #E4DFD0; padding: 32px; font-size: 15px; color: #5C5A52">Nessun articolo trovato. Prova con un altro termine o categoria.</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px">
+<sc-for list="{{items}}" as="p" hint-placeholder-count="6">
+<div style="background: #FFFFFF; border: 1px solid #E4DFD0; display: flex; flex-direction: column; min-width: 0">
+<a href="Prodotto.dc.html" style="display: block; text-decoration: none"><div style="height: 180px; background: repeating-linear-gradient(135deg, #ECE8DA 0px, #ECE8DA 14px, #E4DFD0 14px, #E4DFD0 28px); display: flex; align-items: flex-end; padding: 12px; box-sizing: border-box"><span style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #5C5A52">[Foto articolo]</span></div></a>
+<div style="padding: 20px; display: flex; flex-direction: column; gap: 10px; flex: 1">
+<span style="font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B; font-weight: 600">{{p.cat}}</span>
+<a href="Prodotto.dc.html" style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.25; color: #0E0E0E; text-decoration: none">{{p.name}}</a>
+<span style="font-size: 14px; line-height: 1.55; color: #5C5A52; flex: 1">{{p.desc}}</span>
+<button type="button" onClick="{{p.toggle}}" style="cursor: pointer; margin-top: 8px; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; min-height: 44px; border-radius: 2px; background: {{p.bg}}; color: {{p.fg}}; border: 1px solid {{p.border}}">{{p.label}}</button>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+let cart = {};
+try { cart = JSON.parse(window.localStorage.getItem('nr_cart') || '{}') || {}; } catch (e) { cart = {}; }
+const picked = {};
+Object.keys(cart).forEach((k) => { picked[k] = true; });
+this.cart = cart;
+this.state = { cat: 'Tutti', picked: picked, q: '', sort: false };
+}
+renderVals() {
+const all = [
+{ id: 'a1', cat: 'Audio', name: 'Line array compatto', desc: 'Sistema di diffusione per sale e piccoli palchi.' },
+{ id: 'a2', cat: 'Audio', name: 'Cassa attiva', desc: 'Diffusore amplificato per musica dal vivo e parlato.' },
+{ id: 'a3', cat: 'Audio', name: 'Mixer digitale', desc: 'Regia audio per concerti e convegni.' },
+{ id: 'a4', cat: 'Audio', name: 'Radiomicrofoni', desc: 'Palmari e archetti per relatori e artisti.' },
+{ id: 'l1', cat: 'Luci', name: 'Testa mobile LED', desc: 'Effetti e illuminazione scenica per spettacoli.' },
+{ id: 'l2', cat: 'Luci', name: 'Proiettore LED', desc: 'Illuminazione d\'ambiente e di palco.' },
+{ id: 'l3', cat: 'Luci', name: 'Consolle luci', desc: 'Controllo DMX per impianti luci.' },
+{ id: 'v1', cat: 'Video', name: 'Videoproiettore', desc: 'Proiezione per sale, stand e congressi.' },
+{ id: 'v2', cat: 'Video', name: 'Schermo LED modulare', desc: 'Sfondi video per palchi e fiere.' },
+{ id: 's1', cat: 'Strutture e arredi', name: 'Palco modulare', desc: 'Pedane componibili per eventi interni ed esterni.' },
+{ id: 's2', cat: 'Strutture e arredi', name: 'Tensostruttura', desc: 'Copertura per eventi all\'aperto.' },
+{ id: 's3', cat: 'Strutture e arredi', name: 'Tavoli e sedute', desc: 'Arredi per ristorazione, conferenze e cerimonie.' }
+];
+const cats = ['Tutti', 'Audio', 'Luci', 'Video', 'Strutture e arredi'];
+const c = this.state.cat;
+const picked = this.state.picked;
+const term = (this.state.q || '').toLowerCase().trim();
+let list = all.filter((p) => (c === 'Tutti' || p.cat === c) && (!term || (p.name + ' ' + p.desc).toLowerCase().indexOf(term) >= 0));
+if (this.state.sort) list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
+return {
+count: Object.keys(picked).filter((k) => picked[k]).length,
+cats: cats.map((l) => ({
+label: l,
+bg: l === c ? '#0E0E0E' : '#FFFFFF',
+fg: l === c ? '#FFFFFF' : '#0E0E0E',
+border: l === c ? '#0E0E0E' : '#CFC9B6',
+pick: () => this.setState({ cat: l })
+})),
+q: this.state.q,
+onSearch: (e) => this.setState({ q: e.target.value }),
+sortLabel: this.state.sort ? 'Ordine: A–Z' : 'Ordine: predefinito',
+toggleSort: () => this.setState({ sort: !this.state.sort }),
+empty: list.length === 0,
+resultCount: list.length + ' articoli',
+items: list.map((p) => {
+const on = !!picked[p.id];
+return {
+cat: p.cat,
+name: p.name,
+desc: p.desc,
+label: on ? 'Aggiunto' : 'Aggiungi al preventivo',
+bg: on ? '#C9A94A' : '#FFFFFF',
+fg: '#0E0E0E',
+border: on ? '#C9A94A' : '#0E0E0E',
+toggle: () => {
+if (on) delete this.cart[p.id]; else this.cart[p.id] = { name: p.name, cat: p.cat, qty: 1 };
+try { window.localStorage.setItem('nr_cart', JSON.stringify(this.cart)); } catch (e) {}
+this.setState({ picked: { ...picked, [p.id]: !on } });
+}
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>

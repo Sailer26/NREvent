@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Contatti — NR Event Solutions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: 'Inter', system-ui, sans-serif; color: #0E0E0E; background: #F7F5EF">
+<dc-import name="SiteNav" active="contact" hint-size="100%,76px"></dc-import>
+
+<section style="background: #0E0E0E; color: #FFFFFF">
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 20px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #C9A94A">Contatti</span>
+<h1 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.08; letter-spacing: -0.015em; max-width: 800px">Scrivici o chiamaci.</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #C9C7BE; max-width: 640px">Per un preventivo, una domanda tecnica o un sopralluogo. Rispondiamo il prima possibile.</p>
+</div>
+</section>
+
+<section>
+<div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
+
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+<div style="border-left: 3px solid #C9A94A; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B">Sede</span>
+<span style="font-size: 16px; line-height: 1.6">[Indirizzo]<br>[CAP] [Località], Svizzera</span>
+</div>
+<div style="border-left: 3px solid #C9A94A; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B">Telefono</span>
+<span style="font-size: 16px">[+41 00 000 00 00]</span>
+</div>
+<div style="border-left: 3px solid #C9A94A; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B">Email</span>
+<span style="font-size: 16px">[info@dominio.ch]</span>
+</div>
+<div style="border-left: 3px solid #C9A94A; padding-left: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #86691B">Orari</span>
+<span style="font-size: 16px; line-height: 1.6">[Lun–Ven, 00:00–00:00]</span>
+</div>
+<div style="height: 260px; box-sizing: border-box; border: 1px solid #E4DFD0; background: repeating-linear-gradient(135deg, #ECE8DA 0px, #ECE8DA 14px, #E4DFD0 14px, #E4DFD0 28px); display: flex; align-items: flex-end; padding: 16px"><span style="font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #5C5A52">[Mappa della sede]</span></div>
+</div>
+
+<form style="flex: 1.4 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid #E4DFD0; border-top: 3px solid #C9A94A; padding: 36px; display: flex; flex-direction: column; gap: 20px" onSubmit="{{submit}}">
+<h2 style="margin: 0; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 26px">Inviaci un messaggio</h2>
+<sc-if value="{{sentName}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="background: #F7F5EF; border-left: 4px solid #C9A94A; padding: 16px 20px; font-size: 15px; line-height: 1.6">Grazie {{sentName}}, il messaggio è stato inviato. Ti risponderemo al più presto.</div>
+</sc-if>
+<sc-if value="{{showErr}}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="background: #F5DCD8; border-left: 4px solid #8A2A1E; padding: 14px 18px; font-size: 14px; color: #5E1B12">Controlla i campi evidenziati.</div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="motivo" style="font-size: 13px; font-weight: 600">Motivo del contatto</label>
+<select id="motivo" value="{{motivo}}" onChange="{{onMotivo}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px"><option value="Richiesta di preventivo">Richiesta di preventivo</option><option value="Informazione tecnica">Informazione tecnica</option><option value="Sopralluogo">Sopralluogo</option><option value="Formazione">Formazione</option><option value="Altro">Altro</option></select></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="2">
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px">
+<label for="{{f.id}}" style="font-size: 13px; font-weight: 600">{{f.label}}</label>
+<input id="{{f.id}}" type="text" value="{{f.value}}" onInput="{{f.onInput}}" aria-invalid="{{f.invalid}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid {{f.border}}; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px">
+<sc-if value="{{f.error}}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #8A2A1E">{{f.error}}</span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="tel" style="font-size: 13px; font-weight: 600">Telefono (facoltativo)</label>
+<input id="tel" type="text" value="{{tel}}" onInput="{{onTel}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 1px solid #CFC9B6; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="msg" style="font-size: 13px; font-weight: 600">Messaggio</label>
+<textarea id="msg" rows="6" value="{{msg}}" onInput="{{onMsg}}" aria-invalid="{{msgInvalid}}" style="box-sizing: border-box; padding: 12px; border: 1px solid {{msgBorder}}; background: #FFFFFF; border-radius: 2px; font-family: 'Inter', sans-serif; font-size: 15px; resize: vertical"></textarea>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px"><span style="color: #8A2A1E">{{msgError}}</span><span style="color: #5C5A52">{{msgCount}} caratteri</span></div>
+</div>
+<button type="submit" style="cursor: pointer; align-self: flex-start; border: 0; background: #C9A94A; color: #0E0E0E; font-family: 'Archivo', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 36px; min-height: 52px; border-radius: 2px">Invia messaggio</button>
+<span style="font-size: 13px; line-height: 1.5; color: #5C5A52">Per un evento specifico usa il modulo di <a href="Preventivo.dc.html" style="color: #86691B; font-weight: 600">richiesta preventivo</a>.</span>
+</form>
+
+</div>
+</section>
+
+<dc-import name="SiteFooter" hint-size="100%,420px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { v: { nome: '', email: '', tel: '', msg: '', motivo: 'Richiesta di preventivo' }, tried: false, sent: '' };
+}
+renderVals() {
+const st = this.state;
+const v = st.v;
+const set = (k) => (e) => this.setState({ v: { ...this.state.v, [k]: e.target.value }, sent: '' });
+const t = st.tried;
+const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email);
+const errNome = t && !v.nome.trim() ? 'Inserisci il tuo nome' : '';
+const errEmail = t && !emailOk ? 'Inserisci un indirizzo email valido' : '';
+const errMsg = t && v.msg.trim().length < 10 ? 'Scrivi almeno 10 caratteri' : '';
+const field = (id, label, key, error) => ({
+id: id,
+label: label,
+value: v[key],
+onInput: set(key),
+error: error,
+invalid: !!error,
+border: error ? '#8A2A1E' : '#CFC9B6'
+});
+return {
+sentName: st.sent,
+showErr: !!(errNome || errEmail || errMsg),
+motivo: v.motivo,
+onMotivo: set('motivo'),
+tel: v.tel,
+onTel: set('tel'),
+msg: v.msg,
+onMsg: set('msg'),
+msgError: errMsg,
+msgInvalid: !!errMsg,
+msgBorder: errMsg ? '#8A2A1E' : '#CFC9B6',
+msgCount: v.msg.length,
+fields: [field('nome', 'Nome e cognome', 'nome', errNome), field('email', 'Email', 'email', errEmail)],
+submit: (e) => {
+if (e && e.preventDefault) e.preventDefault();
+if (!v.nome.trim() || !emailOk || v.msg.trim().length < 10) { this.setState({ tried: true, sent: '' }); return; }
+this.setState({ sent: v.nome.trim().split(' ')[0], tried: false, v: { nome: '', email: '', tel: '', msg: '', motivo: 'Richiesta di preventivo' } });
+}
+};
+}
+}
+</script>
+</body>
+</html>

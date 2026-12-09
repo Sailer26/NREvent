@@ -1,0 +1,45 @@
+@AGENTS.md
+
+# NR Event Solutions — sito + pannello admin
+
+Impresa generale per eventi (Svizzera): audio/luci/video, noleggio/vendita/montaggio, riparazioni elettronica, capannoni/tensostrutture/arredi, formazione, comunicazione. Solo italiano.
+
+Il prototipo di riferimento (layout, testi, comportamento) è in `docs/design/*.dc.html`: leggi il file della pagina prima di riscriverla. Il brief originale è in `nr-handoff.zip`.
+
+## Decisioni prese (2026-12-09)
+- Stack: Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind 4 + Prisma 7 su **Postgres**.
+- Hosting: VPS come officinaPro (Docker Compose + Caddy, porte solo su 127.0.0.1). Vedi `docs/DEPLOY.md`.
+- Email di notifica dei form: **info@nr-event.ch** (`NOTIFY_EMAIL`).
+- **Disponibilità del magazzino per date** fin dalla prima versione del catalogo/preventivo.
+- **Arrotondamenti sempre per eccesso** (importi CHF e giorni di noleggio).
+- Admin **multi-utente**.
+- Logo: `public/logo.png` (fondo chiaro) e `public/logo-on-dark.png` (fondo scuro), ricavati da `NR_Event_Solutions_logo_white.png`.
+
+## Design tokens
+nero #0E0E0E · oro #C9A94A · oro scuro (testo) #86691B · sfondo #F7F5EF · linee #E4DFD0 · muted #5C5A52 (in `src/app/globals.css` come `ink`, `gold`, `gold-dark`, `paper`, `line`, `muted`).
+Stati: verde #E3EDDF/#2F5D2A · giallo #F6EBC7/#6B5210 · rosso #F5DCD8/#8A2A1E · grigio #ECE9DF/#5C5A52 · blu (Richiesta) #DCE6F2/#1F4A7A
+Font: Archivo (titoli, 600–800), Inter (testo), self-hosted con Fontsource. Bottoni min 44px, mobile-first.
+
+## Rotte
+Pubbliche: `/`, `/chi-siamo`, `/servizi`, `/progetti`, `/catalogo`, `/catalogo/[id]`, `/preventivo`, `/contatti`, `/privacy`, `/note-legali`.
+Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino`, `kit`.
+
+## Piano a passi
+1. Layout pubblico + modulo contatti su DB — **fatto**.
+2. Catalogo + carrello + preventivo con DB e disponibilità per date.
+3. Admin (login multi-utente, preventivi, fatture, magazzino, kit, dashboard).
+4. Email (SMTP) e messa in produzione.
+
+## Comportamento da implementare
+- Carrello preventivo: articoli {id, nome, categoria, qty}, persistito (localStorage/cookie) e letto da /preventivo.
+- /preventivo: validazione (nome, email, data inizio, consenso privacy, ≥1 articolo o note), servizi richiesti, giorni calcolati dalle date. Submit → crea `Richiesta` (ref `RQ-AAAA-NNN`), email a NR, svuota carrello.
+- Admin preventivi: tab per stato (Richiesta, Bozza, Inviato, Accettato, Rifiutato), ricerca, voci modificabili, listino per articolo, imponibile + IVA 8.1% = totale (CHF), azioni Invia/Duplica/Accetta/Rifiuta/Converti in fattura, nuovo `P-AAAA-NNN`.
+- Admin dashboard, fatture, magazzino, kit: vedi i file in `docs/design/`.
+
+## Convenzioni
+- Form pubblici: validazione zod lato server, anti-spam in `src/lib/spam.ts` (honeypot, tempo minimo, limite per IP) applicato dopo la validazione.
+- Invia i form con `onSubmit` + `startTransition(() => action(fd))`, non con `action={...}`: React altrimenti svuota il modulo anche in caso di errori.
+- Testi con [parentesi] sono segnaposto da compilare (dati in `src/lib/site.ts`).
+
+## Comandi
+`npm run dev` · `npm run build` · `npm run lint` · `npm run check` · `npm run db:migrate` (sviluppo) · `docker compose up -d postgres` (DB locale su 5434).
