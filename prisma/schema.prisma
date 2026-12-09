@@ -46,6 +46,8 @@ model Articolo {
   fuoriSede       Int        @default(0)
   pubblico        Boolean    @default(true) // visibile nel catalogo del sito
   posizione       String     @default("") // scaffale / zona magazzino
+  // Foto caricate dal magazzino (nomi dei file in UPLOAD_DIR, vedi src/lib/media.ts); la prima è la principale.
+  immagini        String[]   @default([])
   ordine          Int        @default(0)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt

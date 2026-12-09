@@ -6,6 +6,7 @@ import type { Categoria, TipoMovimento } from "@/generated/prisma/enums";
 import { fail, ok, type ActionResult } from "@/lib/admin/result";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { deleteImage } from "@/lib/media";
 import { slugify } from "@/lib/slug";
 
 const PREFIX: Record<Categoria, string> = { AUDIO: "AUD", LUCI: "LUC", VIDEO: "VID", STRUTTURE: "STR", CAVI: "CAV" };
@@ -136,10 +137,38 @@ export async function moveStock(id: string, tipo: Exclude<TipoMovimento, "MODIFI
 
 export async function deleteArticle(id: string): Promise<ActionResult> {
   await requireUser();
-  const a = await db.articolo.findUnique({ where: { id }, select: { nome: true, _count: { select: { righe: true, righeKit: true } } } });
+  const a = await db.articolo.findUnique({ where: { id }, select: { nome: true, immagini: true, _count: { select: { righe: true, righeKit: true } } } });
   if (!a) return fail("Articolo non trovato.");
   if (a._count.righe > 0 || a._count.righeKit > 0) return fail("L'articolo è usato in preventivi o kit: nascondilo dal sito invece di eliminarlo.");
   await db.articolo.delete({ where: { id } });
+  await Promise.all(a.immagini.map(deleteImage));
   refresh();
   return ok(`${a.nome} eliminato`);
+}
+
+// Foto: il caricamento passa da /admin/api/immagini/[id] (vedi lì perché); qui ordine e rimozione.
+
+export async function removeImage(id: string, name: string): Promise<ActionResult> {
+  await requireUser();
+  const a = await db.articolo.findUnique({ where: { id }, select: { immagini: true } });
+  if (!a?.immagini.includes(name)) return fail("Foto non trovata.");
+  await db.articolo.update({ where: { id }, data: { immagini: a.immagini.filter((n) => n !== name) } });
+  await deleteImage(name);
+  refresh();
+  return ok("Foto rimossa");
+}
+
+/** Sposta una foto di una posizione (-1 prima, +1 dopo). La prima è quella mostrata nel catalogo. */
+export async function moveImage(id: string, name: string, dir: -1 | 1): Promise<ActionResult> {
+  await requireUser();
+  const a = await db.articolo.findUnique({ where: { id }, select: { immagini: true } });
+  const i = a?.immagini.indexOf(name) ?? -1;
+  if (!a || i < 0) return fail("Foto non trovata.");
+  const j = i + dir;
+  if (j < 0 || j >= a.immagini.length) return ok("");
+  const list = [...a.immagini];
+  [list[i], list[j]] = [list[j], list[i]];
+  await db.articolo.update({ where: { id }, data: { immagini: list } });
+  refresh();
+  return ok(j === 0 ? "Foto principale cambiata" : "");
 }

@@ -7,7 +7,7 @@ import { PhotoPlaceholder } from "@/components/site/blocks";
 import { cart, useCart } from "@/lib/cart";
 import { publicCategories } from "@/lib/categories";
 
-export type CatalogArticle = { id: string; slug: string; nome: string; descrizione: string; cat: string; catLabel: string };
+export type CatalogArticle = { id: string; slug: string; nome: string; descrizione: string; cat: string; catLabel: string; foto?: string | null };
 
 const sideLabel = "font-display text-xs font-bold tracking-[0.2em] text-gold-dark uppercase";
 
@@ -68,7 +68,12 @@ export function CatalogBrowser({ articles }: { articles: CatalogArticle[] }) {
             return (
               <div key={a.id} className="flex min-w-0 flex-col border border-line bg-white">
                 <Link href={`/catalogo/${a.slug}`} tabIndex={-1} aria-hidden="true">
-                  <PhotoPlaceholder label="[Foto articolo]" className="h-[180px] p-3" />
+                  {a.foto ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- miniature già ridimensionate da /media
+                    <img src={a.foto} alt="" loading="lazy" className="block h-[180px] w-full bg-paper object-contain" />
+                  ) : (
+                    <PhotoPlaceholder label="[Foto articolo]" className="h-[180px] p-3" />
+                  )}
                 </Link>
                 <div className="flex flex-1 flex-col gap-2.5 p-5">
                   <span className="text-[11px] font-semibold tracking-[0.2em] text-gold-dark uppercase">{a.catLabel}</span>

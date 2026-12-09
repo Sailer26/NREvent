@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { PageHeader, SearchBox, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
 import type { Categoria, TipoMovimento } from "@/generated/prisma/enums";
 import { categories, categoryLabel } from "@/lib/categories";
 import { formatCHF, parseCHF } from "@/lib/money";
-import { createArticle, deleteArticle, moveStock, updateArticle } from "./actions";
+import { createArticle, deleteArticle, moveImage, moveStock, removeImage, updateArticle } from "./actions";
 
 export type StockItem = {
   id: string;
@@ -19,6 +20,7 @@ export type StockItem = {
   prezzoGiorno: number;
   posizione: string;
   pubblico: boolean;
+  immagini: string[];
   tot: number;
   out: number;
   rep: number;
@@ -203,6 +205,8 @@ function Detail({ it }: { it: StockItem }) {
         </div>
       </fieldset>
 
+      <Photos it={it} />
+
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -272,5 +276,60 @@ function Detail({ it }: { it: StockItem }) {
         ))}
       </div>
     </section>
+  );
+}
+
+const MAX_PHOTOS = 8;
+
+/** Foto dell'articolo: la prima è quella del catalogo. */
+function Photos({ it }: { it: StockItem }) {
+  const router = useRouter();
+  const { run, pending } = useRun();
+  const input = useRef<HTMLInputElement>(null);
+  const upload = (files: FileList | null) => {
+    if (!files?.length) return;
+    const fd = new FormData();
+    for (const file of Array.from(files)) fd.append("file", file);
+    run(
+      async () => {
+        const r = await fetch(`/admin/api/immagini/${it.id}`, { method: "POST", body: fd });
+        return r.headers.get("content-type")?.includes("json") ? r.json() : { ok: false, message: `Caricamento non riuscito (${r.status}).` };
+      },
+      () => router.refresh(),
+    );
+    if (input.current) input.current.value = "";
+  };
+  const full = it.immagini.length >= MAX_PHOTOS;
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-line pb-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">Foto ({it.immagini.length}/{MAX_PHOTOS})</span>
+        <label className={`btn-a-light ${full || pending ? "pointer-events-none opacity-50" : "cursor-pointer"}`}>
+          {pending ? "Caricamento…" : "Aggiungi foto"}
+          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={full || pending} onChange={(e) => upload(e.currentTarget.files)} className="sr-only" />
+        </label>
+      </div>
+      {it.immagini.length === 0 ? (
+        <p className="m-0 text-sm text-muted">Nessuna foto: sul sito compare un riquadro segnaposto. JPG, PNG o WebP, anche dal telefono.</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {it.immagini.map((name, i) => (
+            <figure key={name} className="m-0 flex flex-col gap-1.5">
+              <div className={`relative aspect-[4/3] overflow-hidden bg-paper ${i === 0 ? "outline-2 outline-gold" : ""}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- miniature già ridimensionate da /media */}
+                <img src={`/media/${name.replace(/\.webp$/, "-t.webp")}`} alt={`${it.nome}, foto ${i + 1}`} className="h-full w-full object-cover" />
+                {i === 0 && <span className="absolute top-1.5 left-1.5 bg-gold px-1.5 py-0.5 text-[11px] font-semibold text-ink">Principale</span>}
+              </div>
+              <figcaption className="flex gap-1">
+                <button type="button" aria-label={`Sposta prima la foto ${i + 1}`} disabled={pending || i === 0} className="icon-btn" onClick={() => run(() => moveImage(it.id, name, -1))}>←</button>
+                <button type="button" aria-label={`Sposta dopo la foto ${i + 1}`} disabled={pending || i === it.immagini.length - 1} className="icon-btn" onClick={() => run(() => moveImage(it.id, name, 1))}>→</button>
+                <button type="button" aria-label={`Elimina la foto ${i + 1}`} disabled={pending} className="icon-btn ml-auto text-err" onClick={() => window.confirm("Eliminare questa foto?") && run(() => removeImage(it.id, name))}>×</button>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

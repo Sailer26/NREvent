@@ -26,6 +26,7 @@ export default async function MagazzinoPage({ searchParams }: PageProps<"/admin/
     prezzoGiorno: a.prezzoGiorno,
     posizione: a.posizione,
     pubblico: a.pubblico,
+    immagini: a.immagini,
     tot: a.quantitaTotale,
     out: a.fuoriSede,
     rep: a.inRiparazione,

@@ -34,6 +34,7 @@ $EnvFile = Join-Path $Root '.env'
 $Standalone = Join-Path $Root '.next\standalone'
 $LogDir = Join-Path $DataDir 'logs'
 $BackupDir = Join-Path $DataDir 'backup'
+$UploadDir = Join-Path $DataDir 'uploads' # foto degli articoli (fuori dalla cartella dell'app)
 $Utf8 = New-Object System.Text.UTF8Encoding($false) # .env senza BOM
 Set-Location -LiteralPath $Root
 
@@ -197,6 +198,17 @@ function Setup-Database {
   Ok '.env creato'
 }
 
+# Le foto del magazzino stanno in $UploadDir: la riga UPLOAD_DIR va aggiunta anche ai .env creati prima.
+function Ensure-Uploads {
+  New-Item -ItemType Directory -Force -Path $UploadDir | Out-Null
+  if (-not (EnvValue 'UPLOAD_DIR')) {
+    $text = [IO.File]::ReadAllText($EnvFile)
+    if ($text -and -not $text.EndsWith("`n")) { $text += "`r`n" }
+    [IO.File]::WriteAllText($EnvFile, $text + "UPLOAD_DIR=$UploadDir`r`n", $Utf8)
+    Ok "foto degli articoli in $UploadDir"
+  }
+}
+
 function Build {
   Run 'npm ci' { & $Npm ci --no-audit --no-fund }
   Run 'npm run build' { & $Npm run build }
@@ -256,6 +268,13 @@ function Backup-Now([string]$Prefix = 'nrevent') {
   Get-ChildItem $BackupDir -Filter 'nrevent-*.sql' | Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepBackups | Remove-Item -Force
   Get-ChildItem $BackupDir -Filter 'prima-aggiornamento-*.sql' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item -Force
   Ok ('backup: {0} ({1:N1} MB)' -f $file, ($size / 1MB))
+  if (Test-Path $UploadDir) {
+    # Copia speculare delle foto (codici di uscita di robocopy sotto 8 = riuscito).
+    & robocopy $UploadDir (Join-Path $BackupDir 'uploads') /MIR /R:2 /W:5 /NJH /NJS /NP /NFL /NDL | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "copia delle foto non riuscita (robocopy $LASTEXITCODE)" }
+    $global:LASTEXITCODE = 0
+    Ok "foto copiate in $(Join-Path $BackupDir 'uploads')"
+  }
   return $file
 }
 
@@ -287,6 +306,7 @@ function Show-Proxy {
 function Update-App {
   Check-Tools
   if (-not (Test-Path $EnvFile)) { Fail 'manca .env: lancia prima .\install.cmd' }
+  Ensure-Uploads
   if (-not (ServiceStatus)) { Fail "servizio $Service non trovato: lancia prima .\install.cmd" }
   $dirty = git status --porcelain --untracked-files=no
   if ($dirty) { Fail "ci sono file modificati a mano:`n$dirty`nSistemali prima di aggiornare." }
@@ -333,6 +353,7 @@ switch ($Command) {
     Check-Tools
     New-Item -ItemType Directory -Force -Path $LogDir, $BackupDir | Out-Null
     Setup-Database
+    Ensure-Uploads
     Say 'Installazione e build (qualche minuto)'
     Stop-App
     Build

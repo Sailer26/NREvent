@@ -9,7 +9,7 @@ export async function getPublicArticles() {
   return db.articolo.findMany({
     where: { pubblico: true },
     orderBy: [{ ordine: "asc" }, { nome: "asc" }],
-    select: { id: true, slug: true, nome: true, categoria: true, descrizione: true },
+    select: { id: true, slug: true, nome: true, categoria: true, descrizione: true, immagini: true },
   });
 }
 

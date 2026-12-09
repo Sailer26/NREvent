@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CartLink } from "@/components/site/CartLink";
 import { getPublicArticles } from "@/lib/catalog";
 import { categoryKey, categoryLabel } from "@/lib/categories";
+import { mediaUrl } from "@/lib/media";
 import { CatalogBrowser } from "./CatalogBrowser";
 
 export const metadata: Metadata = { title: "Catalogo noleggio" };
@@ -16,6 +17,7 @@ async function CatalogData() {
     descrizione: a.descrizione,
     cat: categoryKey(a.categoria),
     catLabel: categoryLabel(a.categoria),
+    foto: a.immagini[0] ? mediaUrl(a.immagini[0], true) : null,
   }));
   return <CatalogBrowser articles={articles} />;
 }

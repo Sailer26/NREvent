@@ -52,6 +52,9 @@ services:
       SMTP_FROM: ${SMTP_FROM:-NR Event Solutions <info@nr-event.ch>}
     ports:
       - '127.0.0.1:${APP_HOST_PORT:-3000}:3000'
+    volumes:
+      - uploads:/app/uploads
 
 volumes:
   pgdata:
+  uploads:

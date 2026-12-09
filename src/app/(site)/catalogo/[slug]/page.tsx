@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getPublicArticle, getRelated } from "@/lib/catalog";
 import { categoryKey, categoryLabel } from "@/lib/categories";
+import { mediaUrl } from "@/lib/media";
 import { Gallery } from "./Gallery";
 import { ProductActions } from "./ProductActions";
 
@@ -31,7 +32,7 @@ async function ProductDetail({ slug }: { slug: string }) {
       <section>
         <div className="container-site flex flex-wrap items-start gap-14 pt-8 pb-20">
           <div className="min-w-0 flex-[1_1_480px]">
-            <Gallery />
+            <Gallery nome={a.nome} foto={a.immagini.map((n) => ({ big: mediaUrl(n), thumb: mediaUrl(n, true) }))} />
           </div>
           <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-7">
             <div className="flex flex-col gap-3.5">
