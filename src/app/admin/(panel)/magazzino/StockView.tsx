@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { PageHeader, SearchBox, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
-import type { Categoria, TipoMovimento } from "@/generated/prisma/enums";
-import { categories, categoryLabel } from "@/lib/categories";
+import type { TipoMovimento } from "@/generated/prisma/enums";
 import { formatCHF, parseCHF } from "@/lib/money";
 import { createArticle, deleteArticle, moveImage, moveStock, removeImage, updateArticle } from "./actions";
 
@@ -13,7 +13,8 @@ export type StockItem = {
   codice: string;
   slug: string;
   nome: string;
-  categoria: Categoria;
+  categoriaId: string;
+  categoria: string; // nome
   descrizione: string;
   dettaglio: string;
   specifiche: string;
@@ -27,7 +28,9 @@ export type StockItem = {
   movimenti: { id: string; tipo: TipoMovimento; quantita: number; nota: string; utente: string; at: string }[];
 };
 
-type Filter = "TUTTI" | Categoria | "FUORI" | "RIPARAZIONE";
+export type StockCategory = { id: string; nome: string; slug: string };
+// "TUTTI", "FUORI", "RIPARAZIONE" oppure l'id di una categoria.
+type Filter = string;
 const free = (i: StockItem) => Math.max(0, i.tot - i.out - i.rep);
 
 const MOV_LABEL: Record<TipoMovimento, string> = {
@@ -40,7 +43,7 @@ const MOV_LABEL: Record<TipoMovimento, string> = {
   MODIFICA: "Scheda",
 };
 
-export function StockView(props: { items: StockItem[]; initialId?: string }) {
+export function StockView(props: { items: StockItem[]; categories: StockCategory[]; initialId?: string }) {
   return (
     <ToastProvider>
       <Stock {...props} />
@@ -48,7 +51,7 @@ export function StockView(props: { items: StockItem[]; initialId?: string }) {
   );
 }
 
-function Stock({ items, initialId }: { items: StockItem[]; initialId?: string }) {
+function Stock({ items, categories, initialId }: { items: StockItem[]; categories: StockCategory[]; initialId?: string }) {
   const { run, pending } = useRun();
   const [filter, setFilter] = useState<Filter>("TUTTI");
   const [q, setQ] = useState("");
@@ -57,17 +60,16 @@ function Stock({ items, initialId }: { items: StockItem[]; initialId?: string })
   const rows = items.filter((i) => {
     if (filter === "FUORI" && i.out === 0) return false;
     if (filter === "RIPARAZIONE" && i.rep === 0) return false;
-    if (filter !== "TUTTI" && filter !== "FUORI" && filter !== "RIPARAZIONE" && i.categoria !== filter) return false;
+    if (filter !== "TUTTI" && filter !== "FUORI" && filter !== "RIPARAZIONE" && i.categoriaId !== filter) return false;
     return !needle || `${i.nome} ${i.codice} ${i.posizione}`.toLowerCase().includes(needle);
   });
   const sel = items.find((i) => i.id === selectedId) ?? rows[0];
-  const newCat: Categoria = filter !== "TUTTI" && filter !== "FUORI" && filter !== "RIPARAZIONE" ? filter : "AUDIO";
-  const isCat = filter !== "TUTTI" && filter !== "FUORI" && filter !== "RIPARAZIONE";
-  const catQuery = isCat ? `?categoria=${filter}` : "";
-  const catName = isCat ? ` (${categoryLabel(filter)})` : "";
+  const curCat = categories.find((c) => c.id === filter);
+  const catQuery = curCat ? `?categoria=${curCat.slug}` : "";
+  const catName = curCat ? ` (${curCat.nome})` : "";
   const tabs: { value: Filter; label: string }[] = [
     { value: "TUTTI", label: `Tutti (${items.length})` },
-    ...categories.map((c) => ({ value: c.db as Filter, label: `${c.label} (${items.filter((i) => i.categoria === c.db).length})` })),
+    ...categories.map((c) => ({ value: c.id, label: `${c.nome} (${items.filter((i) => i.categoriaId === c.id).length})` })),
     { value: "FUORI", label: `Fuori sede (${items.filter((i) => i.out > 0).length})` },
     { value: "RIPARAZIONE", label: `In riparazione (${items.filter((i) => i.rep > 0).length})` },
   ];
@@ -76,9 +78,10 @@ function Stock({ items, initialId }: { items: StockItem[]; initialId?: string })
     <>
       <PageHeader title="Magazzino" subtitle="Attrezzature, disponibilità e movimenti">
         {/* Elenco per categoria: tutte, o solo quella della scheda aperta. */}
+        <Link href="/admin/magazzino/categorie" className="btn-a-light">Categorie</Link>
         <a href={`/admin/pdf/magazzino${catQuery}`} target="_blank" rel="noopener" className="btn-a-light">Elenco PDF{catName}</a>
         <a href={`/admin/export/magazzino${catQuery}`} className="btn-a-light">Excel{catName}</a>
-        <button type="button" disabled={pending} className="btn-a-gold" onClick={() => run(() => createArticle(newCat), (r) => r.data && setSelectedId(r.data.id))}>
+        <button type="button" disabled={pending} className="btn-a-gold" onClick={() => run(() => createArticle(curCat?.id), (r) => r.data && setSelectedId(r.data.id))}>
           Nuovo articolo
         </button>
       </PageHeader>
@@ -116,7 +119,7 @@ function Stock({ items, initialId }: { items: StockItem[]; initialId?: string })
                 <span className="flex min-w-0 flex-[2.2] flex-col">
                   <span className="truncate font-semibold">{i.nome}</span>
                   <span className="text-xs text-muted">
-                    {i.codice} · {categoryLabel(i.categoria)}
+                    {i.codice} · {i.categoria}
                     {!i.pubblico && " · non sul sito"}
                   </span>
                 </span>
@@ -135,17 +138,17 @@ function Stock({ items, initialId }: { items: StockItem[]; initialId?: string })
             );
           })}
         </section>
-        {sel ? <Detail key={sel.id} it={sel} /> : <section className="panel flex-[2_1_340px] p-7 text-sm text-muted">Nessun articolo.</section>}
+        {sel ? <Detail key={sel.id} it={sel} categories={categories} /> : <section className="panel flex-[2_1_340px] p-7 text-sm text-muted">Nessun articolo.</section>}
       </div>
     </>
   );
 }
 
-function Detail({ it }: { it: StockItem }) {
+function Detail({ it, categories }: { it: StockItem; categories: StockCategory[] }) {
   const { run, pending } = useRun();
   const [v, setV] = useState({
     nome: it.nome,
-    categoria: it.categoria,
+    categoriaId: it.categoriaId,
     descrizione: it.descrizione,
     dettaglio: it.dettaglio,
     specifiche: it.specifiche,
@@ -164,7 +167,7 @@ function Detail({ it }: { it: StockItem }) {
       <div className="flex flex-col gap-1">
         <span className="font-display text-[22px] font-bold">{it.nome}</span>
         <span className="text-sm text-muted">
-          {it.codice} · {categoryLabel(it.categoria)}
+          {it.codice} · {it.categoria}
           {it.pubblico && (
             <>
               {" · "}
@@ -219,7 +222,7 @@ function Detail({ it }: { it: StockItem }) {
           e.preventDefault();
           const prezzoGiorno = parseCHF(v.prezzo);
           if (prezzoGiorno === null) return window.alert("Prezzo non valido (es. 85 oppure 85.50).");
-          run(() => updateArticle(it.id, { nome: v.nome, categoria: v.categoria, descrizione: v.descrizione, dettaglio: v.dettaglio, specifiche: v.specifiche, prezzoGiorno, posizione: v.posizione, pubblico: v.pubblico }));
+          run(() => updateArticle(it.id, { nome: v.nome, categoriaId: v.categoriaId, descrizione: v.descrizione, dettaglio: v.dettaglio, specifiche: v.specifiche, prezzoGiorno, posizione: v.posizione, pubblico: v.pubblico }));
         }}
       >
         <div className="flex flex-col gap-1">
@@ -229,8 +232,8 @@ function Detail({ it }: { it: StockItem }) {
         <div className="flex flex-wrap gap-3">
           <div className="flex min-w-[140px] flex-1 flex-col gap-1">
             <label htmlFor={`${f}-cat`} className="label">Categoria</label>
-            <select id={`${f}-cat`} value={v.categoria} onChange={(e) => setV({ ...v, categoria: e.target.value as Categoria })} className="field h-11 text-sm">
-              {categories.map((c) => <option key={c.db} value={c.db}>{c.label}</option>)}
+            <select id={`${f}-cat`} value={v.categoriaId} onChange={(e) => setV({ ...v, categoriaId: e.target.value })} className="field h-11 text-sm">
+              {categories.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           </div>
           <div className="flex min-w-[120px] flex-1 flex-col gap-1">

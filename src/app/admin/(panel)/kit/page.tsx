@@ -10,7 +10,7 @@ export default async function KitPage({ searchParams }: PageProps<"/admin/kit">)
   const sp = await searchParams;
   const [kits, articoli, preventivi] = await Promise.all([
     db.kit.findMany({ orderBy: { nome: "asc" }, include: { righe: { include: { articolo: true }, orderBy: { articolo: { codice: "asc" } } } } }),
-    db.articolo.findMany({ orderBy: [{ categoria: "asc" }, { nome: "asc" }], select: { id: true, nome: true, codice: true, prezzoGiorno: true } }),
+    db.articolo.findMany({ orderBy: [{ categoria: { ordine: "asc" } }, { nome: "asc" }], select: { id: true, nome: true, codice: true, prezzoGiorno: true } }),
     db.preventivo.findMany({
       where: { stato: { in: ["RICHIESTA", "BOZZA", "INVIATO"] } },
       orderBy: { createdAt: "desc" },

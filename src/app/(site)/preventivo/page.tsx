@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getPublicArticles } from "@/lib/catalog";
-import { categoryLabel } from "@/lib/categories";
 import { QuoteForm } from "./QuoteForm";
 
 export const metadata: Metadata = { title: "Richiesta preventivo" };
 
 async function QuoteData() {
   const rows = await getPublicArticles();
-  return <QuoteForm articles={rows.map((a) => ({ id: a.id, nome: a.nome, categoria: categoryLabel(a.categoria) }))} />;
+  return <QuoteForm articles={rows.map((a) => ({ id: a.id, nome: a.nome, categoria: a.categoria.nome }))} />;
 }
 
 export default function PreventivoPage() {

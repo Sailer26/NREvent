@@ -1,15 +1,21 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { getPublicCategories } from "@/lib/categories";
 import { CtaBand, PhotoPlaceholder, SectionHead } from "@/components/site/blocks";
 import { homeServices, projects } from "@/content/services";
 
 const sectors = ["Congressi", "Teatri e cinema", "Hotel e ristoranti", "Locali e discoteche", "Eventi aziendali", "Fiere e stand"];
 
-const categories = [
-  { name: "Audio", key: "audio", text: "Casse, mixer, microfoni e radiomicrofoni." },
-  { name: "Luci", key: "luci", text: "Teste mobili, proiettori LED e consolle." },
-  { name: "Video e proiezione", key: "video", text: "Proiettori, schermi e regia video." },
-  { name: "Strutture e arredi", key: "strutture", text: "Palchi, tensostrutture, capannoni e arredi." },
-];
+// Categorie del catalogo (Admin → Magazzino → Categorie): lette a ogni richiesta.
+async function HomeCategories() {
+  const cats = await getPublicCategories();
+  return cats.map((c) => (
+    <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} className="flex flex-col gap-3 border border-panel-line bg-panel p-8 text-white no-underline hover:border-gold">
+      <span className="font-display text-2xl font-bold">{c.nome}</span>
+      {c.descrizione && <span className="text-sm leading-relaxed text-ink-muted">{c.descrizione}</span>}
+    </Link>
+  ));
+}
 
 const reasons = [
   { title: "Un solo referente", text: "Progettazione, noleggio, montaggio e assistenza in loco con un unico interlocutore." },
@@ -69,12 +75,9 @@ export default function HomePage() {
         <div className="container-site flex flex-col gap-12 py-24">
           <SectionHead dark eyebrow="Catalogo noleggio" title="Scegli l'attrezzatura, noi pensiamo al resto." link={{ href: "/catalogo", label: "Apri il catalogo" }} />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((c) => (
-              <Link key={c.key} href={`/catalogo?categoria=${c.key}`} className="flex flex-col gap-3 border border-panel-line bg-panel p-8 text-white no-underline hover:border-gold">
-                <span className="font-display text-2xl font-bold">{c.name}</span>
-                <span className="text-sm leading-relaxed text-ink-muted">{c.text}</span>
-              </Link>
-            ))}
+            <Suspense fallback={null}>
+              <HomeCategories />
+            </Suspense>
           </div>
         </div>
       </section>

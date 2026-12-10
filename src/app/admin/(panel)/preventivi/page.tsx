@@ -16,7 +16,7 @@ export default async function PreventiviPage({ searchParams }: PageProps<"/admin
       orderBy: { createdAt: "desc" },
       include: { righe: { orderBy: { ordine: "asc" } }, fatture: { select: { id: true, codice: true } } },
     }),
-    db.articolo.findMany({ orderBy: [{ categoria: "asc" }, { ordine: "asc" }], select: { id: true, nome: true, prezzoGiorno: true } }),
+    db.articolo.findMany({ orderBy: [{ categoria: { ordine: "asc" } }, { ordine: "asc" }], select: { id: true, nome: true, prezzoGiorno: true } }),
     db.kit.findMany({ orderBy: { nome: "asc" }, include: { righe: { include: { articolo: { select: { prezzoGiorno: true } } } } } }),
     getSettings(),
   ]);

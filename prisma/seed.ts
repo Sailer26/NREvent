@@ -3,29 +3,29 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
-import type { Categoria } from "../src/generated/prisma/enums";
 
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 const specs = (pairs: [string, string][]) => pairs.map(([etichetta, valore]) => ({ etichetta, valore }));
 const defaultSpecs = specs([["Potenza", "[valore]"], ["Copertura", "[valore]"], ["Peso", "[valore]"], ["Dotazione", "[valore]"]]);
 
-type Seed = { codice: string; slug: string; nome: string; categoria: Categoria; descrizione: string; prezzo: number; tot: number; rip?: number; pubblico?: boolean };
+// categoria: slug di una categoria creata dalla migrazione (audio, luci, video, strutture, cavi).
+type Seed = { codice: string; slug: string; nome: string; categoria: string; descrizione: string; prezzo: number; tot: number; rip?: number; pubblico?: boolean };
 
 const articoli: Seed[] = [
-  { codice: "AUD-001", slug: "line-array-compatto", nome: "Line array compatto", categoria: "AUDIO", descrizione: "Sistema di diffusione per sale e piccoli palchi.", prezzo: 180, tot: 8 },
-  { codice: "AUD-002", slug: "cassa-attiva", nome: "Cassa attiva", categoria: "AUDIO", descrizione: "Diffusore amplificato per musica dal vivo e parlato.", prezzo: 90, tot: 12, rip: 1 },
-  { codice: "AUD-003", slug: "mixer-digitale", nome: "Mixer digitale", categoria: "AUDIO", descrizione: "Regia audio per concerti e convegni.", prezzo: 150, tot: 3 },
-  { codice: "AUD-004", slug: "radiomicrofoni", nome: "Radiomicrofoni", categoria: "AUDIO", descrizione: "Palmari e archetti per relatori e artisti.", prezzo: 40, tot: 8 },
-  { codice: "LUC-001", slug: "testa-mobile-led", nome: "Testa mobile LED", categoria: "LUCI", descrizione: "Effetti e illuminazione scenica per spettacoli.", prezzo: 55, tot: 12 },
-  { codice: "LUC-002", slug: "proiettore-led", nome: "Proiettore LED", categoria: "LUCI", descrizione: "Illuminazione d'ambiente e di palco.", prezzo: 30, tot: 24, rip: 2 },
-  { codice: "LUC-003", slug: "consolle-luci", nome: "Consolle luci", categoria: "LUCI", descrizione: "Controllo DMX per impianti luci.", prezzo: 120, tot: 3 },
-  { codice: "VID-001", slug: "videoproiettore", nome: "Videoproiettore", categoria: "VIDEO", descrizione: "Proiezione per sale, stand e congressi.", prezzo: 300, tot: 4, rip: 1 },
-  { codice: "VID-002", slug: "schermo-led-modulare", nome: "Schermo LED modulare", categoria: "VIDEO", descrizione: "Sfondi video per palchi e fiere.", prezzo: 500, tot: 20 },
-  { codice: "STR-001", slug: "palco-modulare", nome: "Palco modulare", categoria: "STRUTTURE", descrizione: "Pedane componibili per eventi interni ed esterni.", prezzo: 600, tot: 30 },
-  { codice: "STR-002", slug: "tensostruttura", nome: "Tensostruttura", categoria: "STRUTTURE", descrizione: "Copertura per eventi all'aperto.", prezzo: 900, tot: 2 },
-  { codice: "STR-003", slug: "tavoli-e-sedute", nome: "Tavoli e sedute", categoria: "STRUTTURE", descrizione: "Arredi per ristorazione, conferenze e cerimonie.", prezzo: 700, tot: 4 },
-  { codice: "CAV-001", slug: "cavi-xlr", nome: "Cavi XLR", categoria: "CAVI", descrizione: "Cavi microfonici bilanciati.", prezzo: 2, tot: 60, pubblico: false },
+  { codice: "AUD-001", slug: "line-array-compatto", nome: "Line array compatto", categoria: "audio", descrizione: "Sistema di diffusione per sale e piccoli palchi.", prezzo: 180, tot: 8 },
+  { codice: "AUD-002", slug: "cassa-attiva", nome: "Cassa attiva", categoria: "audio", descrizione: "Diffusore amplificato per musica dal vivo e parlato.", prezzo: 90, tot: 12, rip: 1 },
+  { codice: "AUD-003", slug: "mixer-digitale", nome: "Mixer digitale", categoria: "audio", descrizione: "Regia audio per concerti e convegni.", prezzo: 150, tot: 3 },
+  { codice: "AUD-004", slug: "radiomicrofoni", nome: "Radiomicrofoni", categoria: "audio", descrizione: "Palmari e archetti per relatori e artisti.", prezzo: 40, tot: 8 },
+  { codice: "LUC-001", slug: "testa-mobile-led", nome: "Testa mobile LED", categoria: "luci", descrizione: "Effetti e illuminazione scenica per spettacoli.", prezzo: 55, tot: 12 },
+  { codice: "LUC-002", slug: "proiettore-led", nome: "Proiettore LED", categoria: "luci", descrizione: "Illuminazione d'ambiente e di palco.", prezzo: 30, tot: 24, rip: 2 },
+  { codice: "LUC-003", slug: "consolle-luci", nome: "Consolle luci", categoria: "luci", descrizione: "Controllo DMX per impianti luci.", prezzo: 120, tot: 3 },
+  { codice: "VID-001", slug: "videoproiettore", nome: "Videoproiettore", categoria: "video", descrizione: "Proiezione per sale, stand e congressi.", prezzo: 300, tot: 4, rip: 1 },
+  { codice: "VID-002", slug: "schermo-led-modulare", nome: "Schermo LED modulare", categoria: "video", descrizione: "Sfondi video per palchi e fiere.", prezzo: 500, tot: 20 },
+  { codice: "STR-001", slug: "palco-modulare", nome: "Palco modulare", categoria: "strutture", descrizione: "Pedane componibili per eventi interni ed esterni.", prezzo: 600, tot: 30 },
+  { codice: "STR-002", slug: "tensostruttura", nome: "Tensostruttura", categoria: "strutture", descrizione: "Copertura per eventi all'aperto.", prezzo: 900, tot: 2 },
+  { codice: "STR-003", slug: "tavoli-e-sedute", nome: "Tavoli e sedute", categoria: "strutture", descrizione: "Arredi per ristorazione, conferenze e cerimonie.", prezzo: 700, tot: 4 },
+  { codice: "CAV-001", slug: "cavi-xlr", nome: "Cavi XLR", categoria: "cavi", descrizione: "Cavi microfonici bilanciati.", prezzo: 2, tot: 60, pubblico: false },
 ];
 
 const kits: { nome: string; descrizione: string; prezzo: number; righe: [string, number][] }[] = [
@@ -41,7 +41,7 @@ async function main() {
     const data = {
       slug: a.slug,
       nome: a.nome,
-      categoria: a.categoria,
+      categoria: { connect: { slug: a.categoria } },
       descrizione: a.descrizione,
       dettaglio: "[Descrizione dell'articolo: uso consigliato, dimensioni dell'evento, punti di forza.]",
       prezzoGiorno: a.prezzo * 100,

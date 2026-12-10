@@ -21,12 +21,17 @@ model Contatto {
   @@index([createdAt])
 }
 
-enum Categoria {
-  AUDIO
-  LUCI
-  VIDEO
-  STRUTTURE
-  CAVI
+// Categoria del magazzino, gestita da Admin → Magazzino → Categorie.
+model Categoria {
+  id          String     @id @default(cuid())
+  nome        String
+  slug        String     @unique // nell'URL del catalogo: /catalogo?categoria=audio
+  prefisso    String     @unique // codici dei nuovi articoli: AUD-001
+  descrizione String     @default("") // testo breve in home
+  pubblica    Boolean    @default(true) // mostrata nel catalogo e in home
+  ordine      Int        @default(0)
+  articoli    Articolo[]
+  createdAt   DateTime   @default(now())
 }
 
 // Articolo a noleggio. Importi in centesimi di CHF.
@@ -35,7 +40,8 @@ model Articolo {
   codice          String     @unique // es. AUD-001
   slug            String     @unique
   nome            String
-  categoria       Categoria
+  categoriaId     String
+  categoria       Categoria  @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
   descrizione     String     @default("")
   dettaglio       String     @default("")
   specifiche      Json       @default("[]") // [{ etichetta, valore }]
@@ -54,6 +60,8 @@ model Articolo {
   righe           Riga[]
   righeKit        KitRiga[]
   movimenti       Movimento[]
+
+  @@index([categoriaId])
 }
 
 model Kit {

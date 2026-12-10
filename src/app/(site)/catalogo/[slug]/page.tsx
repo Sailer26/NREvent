@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getPublicArticle, getRelated } from "@/lib/catalog";
-import { categoryKey, categoryLabel } from "@/lib/categories";
 import { mediaUrl } from "@/lib/media";
 import { Gallery } from "./Gallery";
 import { ProductActions } from "./ProductActions";
@@ -12,8 +11,8 @@ type Spec = { etichetta: string; valore: string };
 async function ProductDetail({ slug }: { slug: string }) {
   const a = await getPublicArticle(slug);
   if (!a) notFound();
-  const related = await getRelated(a.id, a.categoria);
-  const cat = categoryLabel(a.categoria);
+  const related = await getRelated(a.id, a.categoriaId);
+  const cat = a.categoria.nome;
   const specs = (Array.isArray(a.specifiche) ? a.specifiche : []) as Spec[];
 
   return (
@@ -23,7 +22,7 @@ async function ProductDetail({ slug }: { slug: string }) {
         <nav aria-label="Percorso" className="container-site flex flex-wrap gap-2 pt-8 text-sm text-muted">
           <Link href="/catalogo" className="text-muted no-underline hover:underline">Catalogo</Link>
           <span aria-hidden="true">/</span>
-          <Link href={`/catalogo?categoria=${categoryKey(a.categoria)}`} className="text-muted no-underline hover:underline">{cat}</Link>
+          <Link href={`/catalogo?categoria=${a.categoria.slug}`} className="text-muted no-underline hover:underline">{cat}</Link>
           <span aria-hidden="true">/</span>
           <span className="font-semibold text-ink" aria-current="page">{a.nome}</span>
         </nav>
@@ -72,7 +71,7 @@ async function ProductDetail({ slug }: { slug: string }) {
             <div className="grid gap-6 md:grid-cols-3">
               {related.map((r) => (
                 <Link key={r.id} href={`/catalogo/${r.slug}`} className="flex flex-col gap-2 border border-line bg-paper p-6 text-ink no-underline hover:border-gold">
-                  <span className="text-[11px] font-semibold tracking-[0.2em] text-gold-dark uppercase">{categoryLabel(r.categoria)}</span>
+                  <span className="text-[11px] font-semibold tracking-[0.2em] text-gold-dark uppercase">{r.categoria.nome}</span>
                   <span className="font-display text-lg font-bold">{r.nome}</span>
                 </Link>
               ))}

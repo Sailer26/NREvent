@@ -1,9 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { getPublicCategories } from "@/lib/categories";
 import { site } from "@/lib/site";
 
 const footHead = "font-display text-xs font-bold tracking-[0.2em] text-white uppercase";
 const footLink = "text-sm text-ink-muted no-underline hover:text-white";
+
+async function FooterCategories() {
+  const cats = await getPublicCategories();
+  return cats.map((c) => (
+    <Link key={c.id} href={`/catalogo?categoria=${c.slug}`} className={footLink}>{c.nome}</Link>
+  ));
+}
 
 export function SiteFooter() {
   return (
@@ -26,10 +35,9 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-[1_1_200px] flex-col gap-3">
           <span className={footHead}>Noleggio</span>
-          <Link href="/catalogo?categoria=audio" className={footLink}>Audio</Link>
-          <Link href="/catalogo?categoria=luci" className={footLink}>Luci</Link>
-          <Link href="/catalogo?categoria=video" className={footLink}>Video e proiezione</Link>
-          <Link href="/catalogo?categoria=strutture" className={footLink}>Strutture e arredi</Link>
+          <Suspense fallback={<Link href="/catalogo" className={footLink}>Catalogo</Link>}>
+            <FooterCategories />
+          </Suspense>
         </div>
         <div className="flex flex-[1_1_220px] flex-col gap-3 text-sm">
           <span className={footHead}>Contatti</span>

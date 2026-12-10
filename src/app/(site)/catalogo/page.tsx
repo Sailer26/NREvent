@@ -2,24 +2,24 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CartLink } from "@/components/site/CartLink";
 import { getPublicArticles } from "@/lib/catalog";
-import { categoryKey, categoryLabel } from "@/lib/categories";
+import { getPublicCategories } from "@/lib/categories";
 import { mediaUrl } from "@/lib/media";
 import { CatalogBrowser } from "./CatalogBrowser";
 
 export const metadata: Metadata = { title: "Catalogo noleggio" };
 
 async function CatalogData() {
-  const rows = await getPublicArticles();
+  const [rows, cats] = await Promise.all([getPublicArticles(), getPublicCategories()]);
   const articles = rows.map((a) => ({
     id: a.id,
     slug: a.slug,
     nome: a.nome,
     descrizione: a.descrizione,
-    cat: categoryKey(a.categoria),
-    catLabel: categoryLabel(a.categoria),
+    cat: a.categoria.slug,
+    catLabel: a.categoria.nome,
     foto: a.immagini[0] ? mediaUrl(a.immagini[0], true) : null,
   }));
-  return <CatalogBrowser articles={articles} />;
+  return <CatalogBrowser articles={articles} categories={cats.map((c) => ({ key: c.slug, label: c.nome }))} />;
 }
 
 export default function CatalogoPage() {

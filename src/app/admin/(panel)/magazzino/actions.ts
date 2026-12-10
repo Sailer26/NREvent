@@ -2,15 +2,13 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import type { Categoria, TipoMovimento } from "@/generated/prisma/enums";
+import type { TipoMovimento } from "@/generated/prisma/enums";
 import { fail, ok, type ActionResult } from "@/lib/admin/result";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { deleteImage } from "@/lib/media";
 import { slugify } from "@/lib/slug";
 
-const PREFIX: Record<Categoria, string> = { AUDIO: "AUD", LUCI: "LUC", VIDEO: "VID", STRUTTURE: "STR", CAVI: "CAV" };
-const CATS = ["AUDIO", "LUCI", "VIDEO", "STRUTTURE", "CAVI"] as const;
 
 async function uniqueSlug(base: string, excludeId?: string) {
   let slug = slugify(base);
@@ -18,10 +16,13 @@ async function uniqueSlug(base: string, excludeId?: string) {
   return slug;
 }
 
-export async function createArticle(categoria: Categoria): Promise<ActionResult<{ id: string }>> {
+export async function createArticle(categoriaId?: string): Promise<ActionResult<{ id: string }>> {
   const user = await requireUser();
-  const cat = CATS.includes(categoria) ? categoria : "AUDIO";
-  const prefix = PREFIX[cat];
+  const cat =
+    (categoriaId && (await db.categoria.findUnique({ where: { id: categoriaId } }))) ||
+    (await db.categoria.findFirst({ orderBy: [{ ordine: "asc" }, { nome: "asc" }] }));
+  if (!cat) return fail("Crea prima una categoria (Magazzino → Categorie).");
+  const prefix = cat.prefisso;
   const last = await db.articolo.findMany({ where: { codice: { startsWith: `${prefix}-` } }, select: { codice: true } });
   const n = Math.max(0, ...last.map((a) => Number(a.codice.slice(prefix.length + 1)) || 0)) + 1;
   const codice = `${prefix}-${String(n).padStart(3, "0")}`;
@@ -30,7 +31,7 @@ export async function createArticle(categoria: Categoria): Promise<ActionResult<
       codice,
       slug: await uniqueSlug(`nuovo-articolo-${codice}`),
       nome: "Nuovo articolo",
-      categoria: cat,
+      categoriaId: cat.id,
       pubblico: false,
       quantitaTotale: 0,
       ordine: 999,
@@ -43,7 +44,7 @@ export async function createArticle(categoria: Categoria): Promise<ActionResult<
 
 const articleSchema = z.object({
   nome: z.string().trim().min(1, "Indica il nome").max(120),
-  categoria: z.enum(CATS),
+  categoriaId: z.string().min(1, "Scegli la categoria"),
   descrizione: z.string().trim().max(300),
   dettaglio: z.string().trim().max(3000),
   specifiche: z.string().max(3000),
@@ -70,6 +71,11 @@ export async function updateArticle(id: string, input: z.input<typeof articleSch
   if (d.prezzoGiorno !== cur.prezzoGiorno) changes.push("prezzo");
   if (d.nome !== cur.nome) changes.push("nome");
   if (d.pubblico !== cur.pubblico) changes.push(d.pubblico ? "pubblicato sul sito" : "nascosto dal sito");
+  if (d.categoriaId !== cur.categoriaId) {
+    const cat = await db.categoria.findUnique({ where: { id: d.categoriaId }, select: { nome: true } });
+    if (!cat) return fail("Categoria non trovata.");
+    changes.push(`categoria ${cat.nome}`);
+  }
   await db.articolo.update({
     where: { id },
     data: {

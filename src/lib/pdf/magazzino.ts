@@ -4,17 +4,16 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import { formatDay } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { categories } from "@/lib/categories";
 import { formatCHF } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
-import type { Categoria } from "@/generated/prisma/enums";
 
 // Elenco completo del magazzino, diviso per categoria: PDF da stampare e CSV per Excel.
 
 export type StockRow = {
   codice: string;
   nome: string;
-  categoria: Categoria;
+  categoria: string; // nome
+  ordineCat: number;
   posizione: string;
   totale: number;
   inSede: number;
@@ -24,16 +23,17 @@ export type StockRow = {
   pubblico: boolean;
 };
 
-export async function stockRows(categoria?: Categoria): Promise<StockRow[]> {
+export async function stockRows(categoriaId?: string): Promise<StockRow[]> {
   const rows = await db.articolo.findMany({
-    where: categoria ? { categoria } : undefined,
-    orderBy: [{ codice: "asc" }],
-    select: { codice: true, nome: true, categoria: true, posizione: true, quantitaTotale: true, fuoriSede: true, inRiparazione: true, prezzoGiorno: true, pubblico: true },
+    where: categoriaId ? { categoriaId } : undefined,
+    orderBy: [{ categoria: { ordine: "asc" } }, { categoria: { nome: "asc" } }, { codice: "asc" }],
+    select: { codice: true, nome: true, categoria: { select: { nome: true, ordine: true } }, posizione: true, quantitaTotale: true, fuoriSede: true, inRiparazione: true, prezzoGiorno: true, pubblico: true },
   });
   return rows.map((a) => ({
     codice: a.codice,
     nome: a.nome,
-    categoria: a.categoria,
+    categoria: a.categoria.nome,
+    ordineCat: a.categoria.ordine,
     posizione: a.posizione,
     totale: a.quantitaTotale,
     inSede: Math.max(0, a.quantitaTotale - a.fuoriSede - a.inRiparazione),
@@ -44,9 +44,15 @@ export async function stockRows(categoria?: Categoria): Promise<StockRow[]> {
   }));
 }
 
-/** Righe raggruppate nell'ordine delle categorie, saltando quelle vuote. */
+/** Righe raggruppate per categoria, nell'ordine in cui arrivano (già ordinate per categoria). */
 export function byCategory(rows: StockRow[]) {
-  return categories.map((c) => ({ label: c.label, rows: rows.filter((r) => r.categoria === c.db) })).filter((g) => g.rows.length > 0);
+  const groups: { label: string; rows: StockRow[] }[] = [];
+  for (const r of rows) {
+    const last = groups.at(-1);
+    if (last?.label === r.categoria) last.rows.push(r);
+    else groups.push({ label: r.categoria, rows: [r] });
+  }
+  return groups;
 }
 
 /** CSV per Excel svizzero: punto e virgola, BOM UTF-8, a capo CRLF. */
