@@ -12,6 +12,7 @@ import { pannelloMattina, pannelloMomento, pannelloEsito, pannelloSera } from ".
 import { mostraNascita } from "./nascita";
 import { pannelloAmici, pannelloCompagno } from "./amici";
 import { pannelloCasa } from "./casa";
+import "./codice";
 import "./opere";
 import { guardaGiorno, pannelloVideo } from "./video";
 import { ascoltaPrimoTocco, impostaAudio, silenzia, suona } from "./suoni";
@@ -210,7 +211,6 @@ export class App {
   }
   domani() {
     const s = this.salva!;
-    const fase = faseCrescita(s.stato.giorno);
     giornoDopo(s.stato);
     guardaGiorno(null);
     s.prima = null;
@@ -222,7 +222,6 @@ export class App {
     this.registra();
     this.vista?.trova();
     this.disegna(true);
-    if (faseCrescita(s.stato.giorno) > fase) this.vista?.festa?.();
   }
 
   silenzio(v: boolean) {

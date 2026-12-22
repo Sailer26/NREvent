@@ -1,5 +1,6 @@
-@import "@fontsource-variable/grandstander/wght.css";
-@import "@fontsource-variable/nunito/wght.css";
+/* Solo i caratteri latini: bastano per l'italiano e per i nomi europei. */
+@font-face { font-family: "Grandstander Variable"; font-display: swap; font-weight: 100 900; src: url("@fontsource-variable/grandstander/files/grandstander-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Nunito Variable"; font-display: swap; font-weight: 200 1000; src: url("@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2") format("woff2"); }
 
 :root {
   --carta: #fff4dc;

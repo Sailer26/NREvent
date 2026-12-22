@@ -11,7 +11,6 @@ export interface Vista {
   margine(px: number): void;
   /** Vestiti o casa sono cambiati. */
   rinfresca(): void;
-  festa?(): void;
   distruggi(): void;
   onTocca: (c: { tipo: "luogo" | "compagno"; id: string }) => void;
 }

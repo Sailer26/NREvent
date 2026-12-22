@@ -59,6 +59,7 @@ export function pannelloCompagno(app: App, id: string): HTMLElement {
     bottone(T.amici.rimuoviSi, () => { if (rimuoviVisitatore(app.stato, id)) { app.vai("amici"); app.cambiato(); } }, { tipo: "pericolo largo", id: "rimuovi-si" }),
     bottone(T.annulla, passo0, { tipo: "largo" })), { tipo: "largo", spento: app.inGiro, id: "rimuovi" }));
   passo0();
+  const congedo = c.visitatore && h("section", { class: "scheda" }, h("div", { class: "fila" }, icona("segnalibro"), h("h3", null, st === "ignoto" ? `${c.nome}, ${T.amici.visitatore.toLowerCase()}` : T.amici.visitatore)), h("p", { class: "tenue" }, T.amici.visitatoreInfo), addio);
   return h("div", { style: "display:grid;gap:14px" },
     testata(app, st === "ignoto" ? T.amici.ignoto : c.nome),
     h("div", { class: "scheda", style: "justify-items:center;text-align:center;background:#bfe3d4" }, vivo(c.dna, 200, 150, { espressione: FACCIA[st] }),
@@ -69,6 +70,6 @@ export function pannelloCompagno(app: App, id: string): HTMLElement {
     st !== "ignoto" && h("section", { class: "scheda" }, h("h3", null, T.amici.episodi),
       r.episodi.length ? h("ul", { class: "elenco" }, r.episodi.map((e) => h("li", { class: "cambio" }, h("div", null, h("span", { class: "tenue" }, riempi(T.amici.giornoN, { n: e.giorno })), e.testo), h("span", { class: `valore ${e.delta > 0 ? "su" : e.delta < 0 ? "giu" : ""}` }, segno(e.delta)))))
         : h("p", { class: "tenue" }, T.amici.nessunEpisodio)),
-    c.visitatore && h("section", { class: "scheda" }, h("div", { class: "fila" }, icona("segnalibro"), h("h3", null, T.amici.visitatore)), h("p", { class: "tenue" }, T.amici.visitatoreInfo), addio),
+    congedo,
     indietro);
 }
