@@ -209,3 +209,19 @@ span[class^="stato-"] { font-weight: 800; }
 canvas.stanza { cursor: pointer; touch-action: manipulation; max-width: 100%; }
 canvas.ritratto { flex: none; }
 @media (max-width: 899px) { .coperta .avviso { top: auto; bottom: calc(var(--nav) + 12px); } }
+
+/* ───── Video */
+.cornice { display: grid; justify-items: center; background: var(--inchiostro); border-radius: 22px; padding: 14px; }
+.schermo { position: relative; border-radius: 14px; overflow: hidden; }
+.schermo canvas { display: block; }
+.schermo .play { position: absolute; inset: 0; width: 100%; border: 0; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 14px; }
+.schermo .play:focus-visible { outline-offset: -5px; outline-color: #fff; }
+.schermo .tondo { width: 76px; height: 76px; border-radius: 50%; background: rgba(255, 252, 244, .94); display: grid; place-items: center; box-shadow: 0 4px 16px rgba(59, 31, 51, .4); }
+.schermo .tondo .ico { width: 36px; height: 36px; }
+.schermo .play.va .tondo { opacity: 0; }
+.schermo .play.va:hover .tondo, .schermo .play.va:focus-visible .tondo { opacity: .75; }
+.schermo .avanzo { position: absolute; left: 10px; right: 10px; bottom: 8px; margin: 0; background: rgba(255, 252, 244, .4); pointer-events: none; }
+.archivio { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.archivio button { border: 0; background: none; padding: 4px; border-radius: 14px; cursor: pointer; display: grid; justify-items: center; gap: 3px; font-family: var(--titoli); font-weight: 650; }
+.archivio canvas { border-radius: 10px; }
+.archivio button[aria-pressed="true"] { background: var(--sole); }

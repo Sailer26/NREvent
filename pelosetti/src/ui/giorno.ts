@@ -10,6 +10,7 @@ import type { App } from "./app";
 import { bottone, h, icona, numero, segno } from "./dom";
 import { ritratto } from "./tele";
 import { suona } from "./suoni";
+import { lettore } from "./video";
 
 const maiuscola = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const faccia = (s: Stato, lato: number, e = s.umore.tipo) => ritratto(s.io.dna, lato, { espressione: e, fase: faseCrescita(s.giorno), indossa: s.indossa });
@@ -116,6 +117,7 @@ export function pannelloSera(app: App): HTMLElement {
       h("div", { class: "cresce" }, h("h2", null, riempi(T.sera.titolo, { n: s.giorno })),
         h("p", null, h("b", { class: g.riuscito ? "su" : "" }, g.riuscito ? T.sera.riuscito : T.sera.fallito), h("br"), h("span", { class: "tenue" }, g.obiettivo.testo)))),
     app.suggerimento(3),
+    h("h3", null, T.sera.video), lettore(app, s.ricordi[0]!),
     casa && !casa.manca && h("div", { class: "suggerimento" }, h("p", null, riempi(T.sera.casaPronta, { casa: ART_CASA[casa.livello] })), bottone(T.sera.vaiCasa, () => app.vai("casa"), { tipo: "piccolo" })),
     h("h3", null, T.sera.cambiamenti),
     gruppo(T.sera.carattere, ["carattere"]), gruppo(T.sera.abilita, ["abilita", "opera"]), gruppo(T.sera.amicizie, ["relazione"]),

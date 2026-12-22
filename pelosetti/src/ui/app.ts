@@ -13,6 +13,8 @@ import { mostraNascita } from "./nascita";
 import { pannelloAmici, pannelloCompagno } from "./amici";
 import { pannelloCasa } from "./casa";
 import "./opere";
+import { guardaGiorno, pannelloVideo } from "./video";
+import { ascoltaPrimoTocco, impostaAudio, silenzia, suona } from "./suoni";
 import { pannelloLuogo, pannelloPelosetto } from "./scheda";
 import { pannelloImpostazioni } from "./impostazioni";
 import { ritratto } from "./tele";
@@ -25,6 +27,7 @@ const SCHEDE: { id: Scheda; icona: Icona; vista?: (a: App) => HTMLElement }[] = 
   { id: "pelosetto", icona: "pelosetto", vista: pannelloPelosetto },
   { id: "amici", icona: "amici", vista: pannelloAmici },
   { id: "casa", icona: "casa", vista: pannelloCasa },
+  { id: "video", icona: "video", vista: pannelloVideo },
 ];
 
 export class App {
@@ -42,6 +45,7 @@ export class App {
   private salvato = 0;
   private el!: Record<"citta" | "barra" | "nav" | "pannello" | "contenuto" | "comandi" | "lato" | "cronaca", HTMLElement>;
   private chiave = "";
+  private suonato = "";
   private scrollDi = "";
   private avvisoTimer = 0;
 
@@ -87,6 +91,7 @@ export class App {
     if (this.salva) await this.gioca();
     else this.nascita();
     addEventListener("visibilitychange", () => document.hidden && this.registra());
+    ascoltaPrimoTocco();
     addEventListener("pagehide", () => this.registra());
     requestAnimationFrame((t) => this.giro(t));
   }
@@ -103,6 +108,7 @@ export class App {
 
   /** Costruisce l'impianto di gioco attorno al salvataggio attuale. */
   async gioca() {
+    impostaAudio(this.salva!.audio);
     this.scheda = "citta";
     this.extra = null;
     this.esito = false;
@@ -206,6 +212,7 @@ export class App {
     const s = this.salva!;
     const fase = faseCrescita(s.stato.giorno);
     giornoDopo(s.stato);
+    guardaGiorno(null);
     s.prima = null;
     s.tempo = 0;
     this.scheda = "citta";
@@ -218,6 +225,13 @@ export class App {
     if (faseCrescita(s.stato.giorno) > fase) this.vista?.festa?.();
   }
 
+  silenzio(v: boolean) {
+    silenzia(v);
+  }
+  inCima() {
+    this.el.pannello.scrollTop = 0;
+  }
+
   /** Segna come visto il suggerimento n. */
   tutorial(n: number) {
     if (this.stato.tutorial === n) this.stato.tutorial = n + 1;
@@ -225,6 +239,7 @@ export class App {
 
   /** Dopo un acquisto o una modifica: salva e ridisegna. */
   cambiato() {
+    impostaAudio(this.salva!.audio);
     this.registra();
     this.vista?.rinfresca();
     this.disegna(true);
@@ -248,6 +263,9 @@ export class App {
           this.registra();
         } else if (ora - this.salvato > 3000) this.registra();
       }
+      const id = this.inGiro ? this.orario.scena(this.tempo)?.evento.id ?? "" : "";
+      if (id && id !== this.suonato && !this.pausa) suona("evento");
+      this.suonato = id;
       this.vista.aggiorna(this.statoScena(), this.orario, this.tempo, dt);
       this.disegna();
     }

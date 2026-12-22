@@ -52,3 +52,12 @@ Scelte prese durante lo sviluppo, dalla più generale alla più minuta.
 - Un mobile comprato si sistema da solo in un posto sensato; se non c'è posto finisce in «Da sistemare».
 - I mobili si spostano toccando oggetto e casella, oppure con quattro frecce e un elenco, per chi usa la tastiera.
 - Le opere tenute, regalate o vendute restano nell'elenco come ricordo.
+
+## Video
+
+- La regia sceglie i tre eventi più importanti ma diversi per tipo, posto e azione, e li racconta in ordine. La battuta della scena migliore si sente solo nel finale.
+- Nell'archivio restano gli eventi del giorno, non i file: il video si ridisegna uguale ogni volta.
+- Scritte sopra i 375 pixel più in basso e spostate a sinistra, dove i social non mettono pulsanti.
+- Esportazione, in ordine: WebCodecs (1080×1920, o 720×1280 se il dispositivo non regge); registrazione in tempo reale a 720×1280 con MP4 o WebM, secondo il browser; messaggio chiaro se non c'è niente.
+- Quando il browser non sa scrivere AAC si usa `@mediabunny/aac-encoder` (licenza MPL-2.0, circa 1,1 MB), caricato solo al momento dell'esportazione.
+- Il menu di condivisione si apre con un secondo tocco: i browser lo permettono solo subito dopo un gesto, e preparare il file richiede più tempo.
