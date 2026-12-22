@@ -5,6 +5,11 @@ type Attributi = Record<string, unknown>;
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attr: Attributi | null = null, ...figli: Figlio[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attr ?? {})) {
+    // aria-pressed="false" ha un significato: gli attributi aria restano sempre scritti.
+    if (k.startsWith("aria-") && typeof v === "boolean") {
+      el.setAttribute(k, String(v));
+      continue;
+    }
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith("on")) el.addEventListener(k.slice(2), v as EventListener);
     else if (k === "class") el.className = String(v);
@@ -45,6 +50,7 @@ const ICONE = {
   x: I('<path d="m6 6 12 12M18 6 6 18"/>'),
   moneta: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f5b82e" stroke="#9a5f10" stroke-width="2"/><path d="M8.500 14.500c-1.400-3 .500-6 3.500-6s4.900 3 3.500 6-5.600 3-7 0Z" fill="#fbe08a" stroke="#9a5f10" stroke-width="1.500"/></svg>',
   freccia: I('<path d="m9 5 7 7-7 7"/>'),
+  direzione: I('<path d="M4 12h15M12.500 5.500 19 12l-6.500 6.500"/>'),
   indietro: I('<path d="m15 5-7 7 7 7"/>'),
   condividi: I('<path d="M12 15V3.500M7.500 7.500 12 3l4.500 4.500"/><path d="M5 12v7.500h14V12"/>'),
   scarica: I('<path d="M12 4v11M7.500 11 12 15.500 16.500 11"/><path d="M5 19.500h14"/>'),

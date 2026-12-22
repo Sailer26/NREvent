@@ -9,9 +9,9 @@ import { iso, type Edificio, type Punto } from "./mappa";
 
 export type Strato = "base" | "luci";
 const LUCE = "#ffdf7e";
-const LINEA = "#4a2b3d";
+export const LINEA = "#4a2b3d";
 
-class Penna {
+export class Penna {
   constructor(readonly c: Ctx, readonly luci: boolean) {}
 
   p(x: number, y: number, z = 0): Punto {
@@ -247,7 +247,7 @@ function ristorante(k: Penna, x: number, y: number, l: number) {
   k.ovale("#e9782f", cx, cy, 98, 19, 9, LINEA);
   k.ovale("#ffb35c", cx - 0.1, cy, 98, 8, 3.4);
 }
-const arco = ([x, y]: Punto, rx: number, ry: number, da: number, a: number): Punto[] =>
+export const arco = ([x, y]: Punto, rx: number, ry: number, da: number, a: number): Punto[] =>
   Array.from({ length: 13 }, (_, i) => {
     const q = da + ((a - da) * i) / 12;
     return [x + Math.cos(q) * rx, y + Math.sin(q) * ry];

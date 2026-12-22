@@ -147,10 +147,17 @@ export function posaMobile(s: Stato, tipo: string, x: number, y: number): boolea
   return true;
 }
 
+/** Il posto più sensato: i tappeti al centro, il resto lungo le pareti e poi sparso. */
 export function primoPosto(s: Stato, tipo: string): { x: number; y: number } | null {
-  const lato = CASE[s.casa.livello]!.lato;
-  for (let y = 0; y < lato; y++) for (let x = 0; x < lato; x++) if (postoLibero(s, tipo, x, y)) return { x, y };
-  return null;
+  const lato = CASE[s.casa.livello]!.lato, m = mobile(tipo)!;
+  const voto = (x: number, y: number) => {
+    if (m.piatto) return Math.abs(x + m.w / 2 - lato / 2) + Math.abs(y + m.d / 2 - lato / 2);
+    if (x === 0 || y === 0) return x + y + (m.w > m.d === (x === 0) ? 1 : 0);
+    return 20 + ((x + y) % 2) * 10 + x + y;
+  };
+  let meglio: { x: number; y: number } | null = null, v = Infinity;
+  for (let y = 0; y < lato; y++) for (let x = 0; x < lato; x++) if (postoLibero(s, tipo, x, y) && voto(x, y) < v) [meglio, v] = [{ x, y }, voto(x, y)];
+  return meglio;
 }
 
 export function spostaMobile(s: Stato, uid: number, x: number, y: number): boolean {

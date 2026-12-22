@@ -194,3 +194,18 @@ body.pagina-galleria #app { position: static; }
 .bolla::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: -8px; border: 7px solid transparent; border-top: 9px solid var(--bianco); border-bottom: 0; }
 .bolla.mia { font-family: var(--titoli); font-weight: 700; font-size: 17px; z-index: 2; background: var(--inchiostro); color: #fff7e8; box-shadow: 0 3px 10px rgba(59, 31, 51, .3); }
 .bolla.mia::after { border-top-color: var(--inchiostro); }
+
+/* ───── Amici, casa, negozio */
+.scelta.amico { display: flex; align-items: center; gap: 12px; padding-left: 10px; }
+.scelta.amico .cresce { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ignoto { border: 0; padding: 4px; border-radius: 16px; background: var(--carta2); cursor: pointer; line-height: 0; }
+.ignoto canvas { filter: brightness(.35) sepia(.5) opacity(.55); }
+.stato-nemico { color: var(--male); } .stato-antipatico { color: #9a4a12; } .stato-amico { color: var(--bene); } .stato-migliore { color: #8c2f6b; } .stato-conoscente { color: var(--tenue); }
+span[class^="stato-"] { font-weight: 800; }
+.metro.rel i { background: var(--bene); } .metro.rel.sotto i { background: var(--male); }
+.cambio .tenue:empty { display: none; }
+.prezzo { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.prezzo .ico { width: 18px; height: 18px; }
+canvas.stanza { cursor: pointer; touch-action: manipulation; max-width: 100%; }
+canvas.ritratto { flex: none; }
+@media (max-width: 899px) { .coperta .avviso { top: auto; bottom: calc(var(--nav) + 12px); } }

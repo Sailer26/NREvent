@@ -44,3 +44,11 @@ Scelte prese durante lo sviluppo, dalla più generale alla più minuta.
 - Ai compagni impegnati in un evento nel posto si aggiungono altri compagni di passaggio: fanno compagnia, non producono effetti.
 - Con `prefers-reduced-motion` restano gli spostamenti, che servono a capire, e si fermano oscillazioni, acqua e fumo.
 - `?prova` espone l'oggetto `gioco` nella console, per i test automatici.
+
+## Amici, casa e negozio
+
+- Al mattino la variazione di un'amicizia è quella di ieri e lo dice; dopo la partenza diventa quella di oggi.
+- Mentre lui è in giro, casa, negozio e guardaroba sono chiusi: gli acquisti di metà giornata cambierebbero eventi già calcolati.
+- Un mobile comprato si sistema da solo in un posto sensato; se non c'è posto finisce in «Da sistemare».
+- I mobili si spostano toccando oggetto e casella, oppure con quattro frecce e un elenco, per chi usa la tastiera.
+- Le opere tenute, regalate o vendute restano nell'elenco come ricordo.

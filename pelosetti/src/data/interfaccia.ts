@@ -97,7 +97,7 @@ export const T = {
     vuoto: "Non conosce ancora nessuno. Succederà presto.",
     daConoscere: "{n} ancora da conoscere",
     ignoto: "Da conoscere",
-    oggi: "oggi {n}",
+    oggi: "oggi {n}", ieri: "ieri {n}", cambiamentoIeri: "Cambiamento di ieri",
     episodi: "Ultimi episodi",
     nessunEpisodio: "Ancora nessun episodio.",
     giornoN: "Giorno {n}",

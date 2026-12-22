@@ -1,9 +1,8 @@
 import { T } from "../data/interfaccia";
-import { A_LUOGO, INFO_LUOGO, INFO_TRATTO, NOME_ABILITA, NOME_FASE, NOME_LUOGO, NOME_STATO, NOME_TRATTO, POLI } from "../data/testi";
-import { abitudini, faseCrescita } from "../sim/giornata";
+import { INFO_LUOGO, INFO_TRATTO, NOME_ABILITA, NOME_FASE, NOME_LUOGO, NOME_TRATTO, POLI } from "../data/testi";
+import { faseCrescita } from "../sim/giornata";
 import { servono } from "../sim/abilita";
 import { descrivi } from "../sim/carattere";
-import { statoRelazione } from "../sim/relazioni";
 import { riempi } from "../sim/testo";
 import { ABILITA, ASSI, type LuogoId, type Pelosetto, type Stato } from "../sim/tipi";
 import type { App } from "./app";
@@ -65,21 +64,4 @@ export function pannelloLuogo(app: App, id: string): HTMLElement {
     testata(app, NOME_LUOGO[l]), h("p", null, INFO_LUOGO[l]),
     h("p", { class: "tenue" }, qui.length ? T.luogo.adesso : T.luogo.nessuno),
     qui.length > 0 && h("div", { class: "gettoni" }, qui.map((c) => h("button", { type: "button", class: "btn piccolo", onclick: () => app.apriExtra({ tipo: "compagno", id: c.id }) }, ritratto(c.dna, 32), c.nome))));
-}
-
-export function pannelloCompagno(app: App, id: string): HTMLElement {
-  if (id === "io") return pannelloPelosetto(app);
-  const s = app.noto;
-  const c = s.compagni.find((x) => x.id === id);
-  if (!c) return testata(app, T.amici.titolo);
-  const r = s.relazioni[id]!;
-  const st = statoRelazione(r);
-  const [a, b] = abitudini(c);
-  return h("div", { style: "display:grid;gap:12px" },
-    testata(app, st === "ignoto" ? T.amici.ignoto : c.nome, ritratto(c.dna, 64, { espressione: st === "nemico" || st === "antipatico" ? "arrabbiato" : st === "ignoto" ? "neutro" : "felice" })),
-    st === "ignoto" ? h("p", null, riempi(T.amici.ignotoInfo, { a: A_LUOGO[a] })) : [
-      h("p", null, h("b", null, `${NOME_STATO[st]}. `), `${descrivi(c.carattere, c.tratti)}.`),
-      h("p", { class: "tenue" }, riempi(T.amici.abitudini, { a: A_LUOGO[a], b: A_LUOGO[b] })),
-      r.episodi[0] && h("p", { class: "tenue" }, `${riempi(T.amici.giornoN, { n: r.episodi[0].giorno })}: ${r.episodi[0].testo}`),
-    ]);
 }

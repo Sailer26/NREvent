@@ -10,7 +10,10 @@ import type { Stato } from "../sim/tipi";
 import { bottone, bottoneIcona, h, icona, svuota, type Icona } from "./dom";
 import { pannelloMattina, pannelloMomento, pannelloEsito, pannelloSera } from "./giorno";
 import { mostraNascita } from "./nascita";
-import { pannelloLuogo, pannelloCompagno, pannelloPelosetto } from "./scheda";
+import { pannelloAmici, pannelloCompagno } from "./amici";
+import { pannelloCasa } from "./casa";
+import "./opere";
+import { pannelloLuogo, pannelloPelosetto } from "./scheda";
 import { pannelloImpostazioni } from "./impostazioni";
 import { ritratto } from "./tele";
 
@@ -20,6 +23,8 @@ type Extra = { tipo: "luogo"; id: string } | { tipo: "compagno"; id: string } | 
 const SCHEDE: { id: Scheda; icona: Icona; vista?: (a: App) => HTMLElement }[] = [
   { id: "citta", icona: "citta" },
   { id: "pelosetto", icona: "pelosetto", vista: pannelloPelosetto },
+  { id: "amici", icona: "amici", vista: pannelloAmici },
+  { id: "casa", icona: "casa", vista: pannelloCasa },
 ];
 
 export class App {
@@ -309,8 +314,8 @@ export class App {
     if (this.extra) {
       const e = this.extra;
       nome = `extra-${JSON.stringify(e)}`;
-      c = e.tipo === "impostazioni" ? pannelloImpostazioni(this) : e.tipo === "luogo" ? pannelloLuogo(this, e.id) : pannelloCompagno(this, e.id);
-      alto = e.tipo === "impostazioni";
+      c = e.tipo === "impostazioni" ? pannelloImpostazioni(this) : e.tipo === "luogo" ? pannelloLuogo(this, e.id) : e.id === "io" ? pannelloPelosetto(this) : pannelloCompagno(this, e.id);
+      alto = e.tipo !== "luogo";
     } else if (this.scheda !== "citta") {
       nome = this.scheda;
       c = SCHEDE.find((v) => v.id === this.scheda)!.vista!(this);
