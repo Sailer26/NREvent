@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-unico
+pelosetti.html
+test-results
+playwright-report
+*.log
