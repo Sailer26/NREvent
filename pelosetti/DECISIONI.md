@@ -108,4 +108,14 @@ Dopo una prova vera il gioco annoiava dal sesto giorno: finita la cuccia, ogni g
 
 ### Altri giocatori dal vivo
 
-Oggi no: il gioco vive nel browser, e gli altri arrivano solo come copie, con il codice amico. Vedersi in tempo reale richiede un server, un'identità per giocatore, regole di sicurezza (anche per i minori) e un costo mensile: la specifica iniziale li esclude. Il terreno è pronto: `src/sim/` è separata dalla grafica, ogni figura è una posizione nel tempo, e porta, campanello e posti sono già regole a sé. Andrebbe sostituita la risposta simulata al campanello con quella di una persona.
+Aggiunti su richiesta, dopo la specifica iniziale che escludeva i server. Installazione e dati: `docs/SERVER.md`.
+
+- **Facoltativi**: le funzioni online compaiono solo se la pagina arriva dal suo server (che la segna con un `meta`). Da file o da hosting statico il gioco è quello di prima, senza richieste di rete.
+- **Si entra con un codice della città** scelto da chi gestisce il server: è una prova tra conoscenti, non un gioco aperto a tutti.
+- **Nessun account**: una chiave casuale per browser. Contro: cambiando telefono non si recupera l'ingresso, e la partita resta nel browser.
+- **Nessuna chat**: solo sei gesti già pronti. Restano liberi i nomi dei pelosetti: si può bloccare una persona, e chi gestisce può sospenderla. Prima di aprire a sconosciuti, soprattutto minori, servono moderazione dei nomi, segnalazioni e una verifica legale.
+- **Il server decide** porta, posti, caselle e chi è dentro; il gioco manda solo richieste. Il pelosetto e la casa dichiarati vengono controllati nella forma, ma non guadagnati sul server: chi modifica il proprio gioco può mostrarsi più bravo o con una casa più grande. Finché online non si vince niente, va bene così.
+- **Campanello**: 25 secondi per rispondere. Dopo un no, o senza risposta, si riprova dopo due minuti. Chi non c'è trova un biglietto, uno al giorno per persona.
+- **Linea caduta**: 12 secondi di attesa prima di sparire, così un tunnel non svuota la casa.
+- In una visita dal vivo la propria giornata si ferma, come nelle altre visite. Le visite dal vivo non danno premi né cambiano i rapporti con i compagni.
+- Un solo processo, stato vivo in memoria, massimo 100 persone insieme. Oltre servirebbe altro.

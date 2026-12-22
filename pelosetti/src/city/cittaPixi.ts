@@ -16,7 +16,7 @@ import { festone, granelli } from "./cielo";
 import { MARE, ORE, sfuma } from "./luce";
 import type { Orario } from "./orario";
 import { BORDO, disegnaPorta, disegnaTerreno, RIQUADRO } from "./terreno";
-import type { Vista } from "./vista";
+import type { Remoto, Vista } from "./vista";
 
 /** Quanto è grande un pelosetto in città: un'unità del disegno in pixel a zoom 1. */
 const SCALA = 0.46;
@@ -43,7 +43,7 @@ class Fantoccio {
   readonly s = new Sprite();
   private foto = new Map<string, Texture>();
   chiave = "";
-  constructor(readonly id: string, readonly p: Pelosetto, readonly fase: number, readonly indossa: readonly string[]) {
+  constructor(readonly id: string, readonly p: Pick<Pelosetto, "dna">, readonly fase: number, readonly indossa: readonly string[]) {
     this.s.anchor.set(0.5, (A_PET - 16) / A_PET);
     this.s.scale.set(SCALA);
   }
@@ -324,9 +324,15 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
   const zoomIniziale = () => Math.min(1.7, Math.max(0.95, Math.min(app.screen.width / 390, app.screen.height / 560)));
 
   const fantocci = new Map<string, Fantoccio>();
+  const remoti = new Map<string, Fantoccio & { firma?: string }>();
+  let ospiti: readonly Remoto[] = [], mioGesto: string | null = null;
   let firma = "", inLibera = false;
   let meta: readonly [number, number] | null = null;
   const vista: Vista = {
+    altri(l, mio) {
+      ospiti = l;
+      mioGesto = mio;
+    },
     meta(p) {
       meta = p;
     },
@@ -350,7 +356,7 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     },
     distruggi() {
       osserva.disconnect();
-      for (const f of fantocci.values()) f.distruggi();
+      for (const f of [...fantocci.values(), ...remoti.values()]) f.distruggi();
       app.destroy({ removeView: true }, { children: true, texture: true, textureSource: true });
       bolle.remove();
     },
@@ -502,6 +508,26 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
       if (g.id === "io") io = g;
       if (g.fumetto && !g.dentro && (g.id === "io" || !recita)) usate.add(g.id);
     }
+    // Gli altri giocatori
+    for (const [id, f] of remoti) if (!ospiti.some((g) => g.id === id)) {
+      f.distruggi();
+      remoti.delete(id);
+    }
+    for (const g of ospiti) {
+      const k = `${g.dna.seme}|${g.fase}|${g.indossa}`;
+      let v = remoti.get(g.id);
+      if (v?.firma !== k) {
+        v?.distruggi();
+        v = Object.assign(new Fantoccio(g.id, g, g.fase, g.indossa), { firma: k });
+        remoti.set(g.id, v);
+        corpi.addChild(v.s);
+      }
+      const sx = g.dx - g.dy, sy = g.dx + g.dy;
+      v!.mostra(g.dice ? "felice" : "neutro", g.passo, sx < -0.03, g.passo !== null && sy < -0.03, g.passo === null && (orologio + (hash(g.id) % 40) / 10) % 3.4 > 3.25);
+      v!.s.position.set(...iso(g.x, g.y));
+      v!.s.zIndex = g.x + g.y + 0.002;
+      v!.s.tint = tintaPet;
+    }
     const [ix, iy] = iso(io.x, io.y);
     scena.visible = !!attiva;
     if (attiva) {
@@ -583,10 +609,27 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     }
 
     // Fumetti in HTML: testo nitido e leggibile a ogni zoom.
+    if (zoom > 0.6) for (const g of ospiti) usate.add(`g:${g.id}`);
     for (const [id, b] of bollaDi) if (!usate.has(id)) {
       b.remove();
       bollaDi.delete(id);
     }
+    if (mioGesto) usate.add("io");
+    const parla = (id: string, classe: string, testo: string, x: number, y: number, alto: number, barraSopra: number) => {
+      let b = bollaDi.get(id);
+      if (!b) {
+        b = document.createElement("div");
+        bolle.append(b);
+        bollaDi.set(id, b);
+      }
+      if (b.className !== classe) b.className = classe;
+      if (b.textContent !== testo) b.textContent = testo;
+      const [bx, by] = iso(x, y), px = mx + bx * z, py = my + by * z - alto * SCALA * z;
+      b.style.transform = `translate(${px}px, ${Math.max(barraSopra, py)}px) translate(-50%, -100%)`;
+      b.style.visibility = py > h || px < -30 || px > w + 30 || py < -20 ? "hidden" : "visible";
+    };
+    // Il nome distingue le persone vere dai compagni della città.
+    for (const g of ospiti) if (zoom > 0.6) parla(`g:${g.id}`, g.dice ? "bolla vera" : "targa", g.dice ?? g.nome, g.x, g.y, 122, -99);
     for (const g of figure) if (usate.has(g.id) && (g.id === "io" || zoom > 0.75 && !(attiva && g.id !== "io" && !inScena!.has(g.id)))) {
       let b = bollaDi.get(g.id);
       if (!b) {
@@ -595,7 +638,8 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
         bolle.append(b);
         bollaDi.set(g.id, b);
       }
-      if (b.textContent !== g.fumetto) b.textContent = g.fumetto!;
+      const testo = (g.id === "io" && mioGesto) || g.fumetto!;
+      if (b.textContent !== testo) b.textContent = testo;
       const [x, y] = iso(g.x, g.y);
       const su = (g.id === "io" && attiva ? 128 : 118) * SCALA * z;
       const px = Math.min(w - 90, Math.max(90, mx + x * z)), py = my + y * z - su;
@@ -686,6 +730,8 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     const vicino = (ultimoStato?.figure() ?? [])
       .filter((g) => !g.dentro).map((g) => { const [a, b] = iso(g.x, g.y); return { id: g.id, d: Math.hypot(x - a, (y - (b - 20)) * 0.85) }; })
       .sort((a, b) => a.d - b.d)[0];
+    const vero = ospiti.map((g) => { const [a, b] = iso(g.x, g.y); return { id: g.id, d: Math.hypot(x - a, (y - (b - 20)) * 0.85) }; }).sort((a, b) => a.d - b.d)[0];
+    if (vero && vero.d < Math.max(24, 22 / zoom) && (!vicino || vero.d <= vicino.d + 6)) return vista.onTocca({ tipo: "giocatore", id: vero.id });
     if (vicino && vicino.d < Math.max(24, 22 / zoom)) return vista.onTocca({ tipo: "compagno", id: vicino.id });
     // Prima gli edifici davanti, poi il terreno dell'isolato.
     const colpiti = EDIFICI.filter((e) => e.luogo || e.tipo === "casetta").filter((e) => {

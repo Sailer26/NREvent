@@ -10,18 +10,24 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "simula": "tsx scripts/simula.ts"
+    "simula": "tsx scripts/simula.ts",
+    "build:server": "vite build --mode server",
+    "avvia": "node --env-file=.env dist-server/index.js"
   },
   "dependencies": {
     "@mediabunny/aac-encoder": "^1.66.8",
     "mediabunny": "^1.66.8",
-    "pixi.js": "^8.24.0"
+    "pg": "^8.23.1",
+    "pixi.js": "^8.24.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@fontsource-variable/grandstander": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",

@@ -32,12 +32,16 @@ export interface Interno {
   el: HTMLCanvasElement;
   /** Manda il protagonista in una casella. Falso se è bloccata. */
   vai: (c: Cella) => boolean;
+  /** Manda chiunque in una casella, da dove si trova. */
+  muovi: (id: string, c: Cella) => void;
 }
 
 export function interno(o: {
   chiave: string; livello: number; arredi: Arredo[]; abitanti: Abitante[]; largo: number;
   sopra?: (c: Ctx, L: number) => void; dopo?: (c: Ctx, a: Arredo) => void;
   /** Coordinate in pixel della stanza e casella toccata. Vero se il tocco è già stato usato. */
+  /** Stanza condivisa: nessuno gira da solo, le mosse le decide il server. */
+  vivo?: { posti: Record<string, Cella>; cammina: (c: Cella) => void; fumetto: (id: string) => string | null };
   tocca?: (px: number, py: number, cella: Cella) => boolean; bloccato?: () => void; etichetta: string;
 }): Interno {
   const L = CASE[o.livello]!.lato, w = o.largo;
@@ -54,7 +58,7 @@ export function interno(o: {
   const passi = new Map<string, Passo>();
   const presenti: Abitante[] = [];
   for (const p of o.abitanti) {
-    let c = posizioni.get(p.id);
+    let c = o.vivo?.posti[p.id] ?? posizioni.get(p.id);
     if (!c || !libera(c) || prese.has(String(c)))
       c = caselle.filter((x) => !prese.has(String(x))).sort((q, r) => Math.hypot(q[0] - L / 2, q[1] - L / 2) - Math.hypot(r[0] - L / 2, r[1] - L / 2))[0];
     if (!c) continue;
@@ -90,7 +94,7 @@ export function interno(o: {
     o.sopra?.(c, L);
     const chi: Ospite[] = presenti.map((p) => {
       let s = passi.get(p.id)!;
-      if (t > s.riposo && !riduciMoto()) {
+      if (!o.vivo && t > s.riposo && !riduciMoto()) {
         const qui = posizioni.get(p.id)!, occupate = new Set([...posizioni].filter(([id]) => id !== p.id).map(([, x]) => String(x)));
         const v = caselle.filter((x) => Math.abs(x[0] - qui[0]) + Math.abs(x[1] - qui[1]) === 1 && !occupate.has(String(x)));
         if (v.length) muovi(p.id, v[Math.floor(Math.random() * v.length)]!, 2 + Math.random() * 3);
@@ -104,12 +108,30 @@ export function interno(o: {
       } };
     });
     disegnaArredi(c, o.arredi, t, chi, (r) => o.dopo?.(c, r));
+    if (o.vivo) for (const p of presenti) {
+      const testo = o.vivo.fumetto(p.id);
+      if (!testo) continue;
+      const d = dove(passi.get(p.id)!, t), [bx, by] = iso(d.x + 0.5, d.y + 0.5), corpo = 15 / k;
+      c.font = `700 ${corpo}px "Nunito Variable", sans-serif`;
+      const mezzo = c.measureText(testo).width / 2 + 9 / k, alto = 26 / k, cy = by - 78;
+      const cx = Math.max(-ox + mezzo + 3, Math.min(w / k - ox - mezzo - 3, bx));
+      c.fillStyle = "#3b1f33";
+      c.beginPath();
+      c.roundRect(cx - mezzo, cy - alto, mezzo * 2, alto, 10 / k);
+      c.fill();
+      c.fillStyle = "#fff7e8";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(testo, cx, cy - alto / 2);
+    }
   }, "stanza", true);
   const vai = (c: Cella) => {
     // Se la casella è di qualcuno ci si ferma accanto.
     const presa = [...posizioni].some(([id, x]) => id !== "io" && x[0] === c[0] && x[1] === c[1]);
     const meta = presa ? caselle.find((x) => Math.abs(x[0] - c[0]) + Math.abs(x[1] - c[1]) === 1 && ![...posizioni].some(([id, y]) => id !== "io" && String(y) === String(x))) : c;
-    return !!meta && muovi("io", meta, 9);
+    if (!meta || !muovi("io", meta, 9)) return false;
+    o.vivo?.cammina(meta);
+    return true;
   };
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", o.etichetta);
@@ -129,7 +151,14 @@ export function interno(o: {
     e.preventDefault();
     vai([qui[0] + d[0]!, qui[1] + d[1]!]);
   });
-  return { el, vai };
+  return { el, vai, muovi: (id, c) => {
+    const p = posizioni.get(id);
+    if (!p || (p[0] === c[0] && p[1] === c[1])) return;
+    // Se i mobili chiudono la strada, ma il server dice che è lì, ci va senza camminare.
+    if (muovi(id, c, 9)) return;
+    posizioni.set(id, c);
+    passi.set(id, { via: [], da: c, t0: adesso, riposo: Infinity });
+  } };
 }
 export const contorno = (c: Ctx, x: number, y: number, w: number, d: number) => {
   c.beginPath();

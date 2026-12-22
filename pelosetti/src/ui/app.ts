@@ -9,6 +9,10 @@ import { eLibera, faiQui, faseCrescita, finisciLibera, giornoDopo, incontraQui, 
 import { VERSIONE } from "../sim/partita";
 import { capitoloOggi, scegliTrama } from "../sim/trame";
 import { riempi } from "../sim/testo";
+import { DICE_GESTO, O } from "../data/online";
+import { cServer, Rete } from "../rete/rete";
+import type { Stanza } from "../rete/protocollo";
+import { aggiornaStanza, chiaveOnline, dentroStanza, disegnaCampanello, faseDi, pannelloGiocatore, pannelloOnline, pannelloStanza } from "./online";
 import type { LuogoId, Stato } from "../sim/tipi";
 import { chiaveLibera, comandiLibera, pannelloMete, pannelloVisita } from "./libera";
 import { bottone, bottoneIcona, h, icona, svuota, type Icona } from "./dom";
@@ -25,7 +29,7 @@ import { pannelloImpostazioni } from "./impostazioni";
 import { ritratto } from "./tele";
 
 export type Scheda = "citta" | "pelosetto" | "amici" | "casa" | "video";
-type Extra = { tipo: "luogo"; id: string } | { tipo: "compagno"; id: string } | { tipo: "impostazioni" } | { tipo: "mete" } | { tipo: "visita"; id: string } | null;
+type Extra = { tipo: "luogo"; id: string } | { tipo: "compagno"; id: string } | { tipo: "impostazioni" } | { tipo: "mete" } | { tipo: "visita" | "giocatore"; id: string } | { tipo: "online" } | { tipo: "stanza" } | null;
 
 const SCHEDE: { id: Scheda; icona: Icona; vista?: (a: App) => HTMLElement }[] = [
   { id: "citta", icona: "citta" },
@@ -38,6 +42,8 @@ const SCHEDE: { id: Scheda; icona: Icona; vista?: (a: App) => HTMLElement }[] = 
 export class App {
   archivio = new Archivio();
   salva: Salvataggio | null = null;
+  /** Solo se il gioco arriva dal suo server: aperto da file resta tutto locale. */
+  rete: Rete | null = cServer() ? new Rete() : null;
   vista: Vista | null = null;
   orario!: Orario;
   scheda: Scheda = "citta";
@@ -52,7 +58,7 @@ export class App {
   private versoPorta: number | null = null;
   private ultimo = 0;
   private salvato = 0;
-  private el!: Record<"citta" | "barra" | "nav" | "pannello" | "contenuto" | "comandi" | "lato" | "cronaca", HTMLElement>;
+  private el!: Record<"citta" | "barra" | "nav" | "pannello" | "contenuto" | "comandi" | "lato" | "cronaca" | "porta", HTMLElement>;
   private chiave = "";
   private suonato = "";
   private scrollDi = "";
@@ -142,10 +148,11 @@ export class App {
       comandi: h("div", { class: "comandi" }),
       lato: h("div", { class: "lato" }),
       cronaca: h("aside", { class: "cronaca" }),
+      porta: h("div", { class: "alla-porta" }),
     };
-    const { barra, nav, pannello, comandi, lato, cronaca } = this.el;
+    const { barra, nav, pannello, comandi, lato, cronaca, porta } = this.el;
     const avvisi = [...this.radice.querySelectorAll(".avviso")];
-    svuota(this.radice, citta, lato, comandi, cronaca, pannello, barra, nav, avvisi);
+    svuota(this.radice, citta, lato, comandi, cronaca, pannello, barra, nav, porta, avvisi);
     svuota(lato,
       bottoneIcona(T.corsa.trova, "mirino", () => this.vista?.trova(), "", "trova"),
       bottoneIcona(T.corsa.piu, "piu", () => this.vista?.zoom(1.3)),
@@ -155,6 +162,16 @@ export class App {
     this.vista.onTocca = (c) => this.tocco(c);
     this.vista.trova(true);
     this.disegna(true);
+    if (this.rete) {
+      this.rete.cambia = () => this.disegna();
+      this.rete.esito = (a, e) => {
+        const nome = this.rete!.altri.get(a)?.nome ?? "";
+        if (e === "entra") suona("si");
+        else this.avviso(riempi(O.esiti[e], { nome }));
+      };
+      this.rete.stanzaCambia = (prima, perche) => this.stanzaCambia(prima, perche);
+      if (this.rete.stato === "spento") this.rete.avvia(this.stato);
+    }
   }
 
   /** La città usa l'umore del mattino, altrimenti la faccia rivelerebbe come va a finire. */
@@ -182,25 +199,51 @@ export class App {
 
   vai(s: Scheda) {
     this.visitaFatta = null;
+    this.fuoriDallaStanza();
     this.extra = null;
     this.scheda = s;
     this.disegna(true);
   }
+  /** Cambiando pagina si esce anche dalla casa in cui si era. */
+  private fuoriDallaStanza() {
+    if (this.extra?.tipo === "stanza") this.rete?.esci();
+  }
   apriExtra(e: Extra) {
+    if (e?.tipo !== "stanza") this.fuoriDallaStanza();
     this.extra = e;
     this.disegna(true);
   }
 
   // ───── Azioni sul giorno
 
+  // ───── Città online
+  private stanzaCambia(prima: Stanza | null, perche?: "padrone") {
+    const r = this.rete!, qui = this.extra?.tipo === "stanza";
+    if (dentroStanza(r)) {
+      if (!qui) this.apriExtra({ tipo: "stanza" });
+      else if (!aggiornaStanza(this)) this.disegna(true);
+    } else if (qui && prima) {
+      this.extra = { tipo: "online" };
+      if (perche || !r.stanza) this.avviso(O.chiusa);
+      this.disegna(true);
+    }
+  }
+  vaiInStanza() {
+    this.rete?.raggiungi();
+  }
+  lasciaStanza() {
+    this.vai("citta");
+  }
+
   /** Un tocco sulla città: di solito apre una scheda, nella giornata libera è una destinazione. */
   private tocco(c: Tocco) {
+    if (c.tipo === "giocatore") return this.apriExtra({ tipo: "giocatore", id: c.id });
     if (this.stato.fase === "libera") {
-      if (c.tipo === "compagno" && c.id === "io") return this.apriExtra(c);
+      if (c.tipo === "compagno" && c.id === "io") return this.apriExtra({ tipo: "compagno", id: "io" });
       return this.cammina(c);
     }
     if (c.tipo === "punto") return;
-    if (c.tipo !== "casetta") return this.apriExtra(c);
+    if (c.tipo !== "casetta") return this.apriExtra({ tipo: c.tipo as "luogo" | "compagno", id: c.id });
     const chi = inquilini(this.stato, c.n)[0];
     if (chi) this.apriExtra({ tipo: "visita", id: chi.id });
   }
@@ -351,7 +394,7 @@ export class App {
     if (this.salva && this.vista) {
       // Sul telefono un pannello aperto copre la città: la giornata aspetta.
       const coperto = !this.largo && (this.scheda !== "citta" || !!this.extra);
-      const corre = this.inGiro && !this.alMomento && !this.esito && !this.pausa && !coperto && this.extra?.tipo !== "visita" && !document.hidden;
+      const corre = this.inGiro && !this.alMomento && !this.esito && !this.pausa && !coperto && this.extra?.tipo !== "visita" && this.extra?.tipo !== "stanza" && !document.hidden;
       if (corre) {
         const limite = this.stato.fase === "libera" ? Infinity : this.stato.fase === "momento" ? this.orario.momento : this.orario.durata;
         this.salva.tempo = Math.min(limite, this.tempo + dt * this.velocita);
@@ -371,6 +414,11 @@ export class App {
       const id = this.inGiro ? this.orario.scena(this.tempo)?.evento.id ?? "" : "";
       if (id && id !== this.suonato && !this.pausa) suona("evento");
       this.suonato = id;
+      if (this.rete?.iscritto) {
+        const r = this.rete, io = this.orario.figura("io", this.tempo);
+        r.passo(this.stato, { x: io.x, y: io.y, dentro: !this.inGiro || dentroStanza(r) }, dt);
+        this.vista.altri(r.online.filter((a) => !a.dentro).map((a) => ({ id: a.id, nome: a.nome, dna: a.dna, fase: faseDi(a.giorno), indossa: a.indossa, x: a.vx, y: a.vy, dx: a.dx, dy: a.dy, passo: a.passo, dice: a.gesto ? DICE_GESTO[a.gesto.g] : null })), r.mioGesto ? DICE_GESTO[r.mioGesto.g] : null);
+      } else this.vista.altri([], null);
       this.vista.aggiorna(this.statoScena(), this.orario, this.tempo, dt);
       this.disegna();
     }
@@ -391,7 +439,7 @@ export class App {
     const scena = this.inGiro ? this.orario.scena(this.tempo) : undefined;
     const viste = this.inGiro ? this.orario.scene.filter((x) => this.tempo >= x.t0).length : -1;
     const monete = this.moneteViste();
-    const chiave = [s.giorno, s.fase, this.inGiro, this.alMomento, this.esito, this.scheda, JSON.stringify(this.extra), this.pausa, this.velocita, scena?.evento.id, viste, monete, this.largo, s.tutorial, this.orario.fineTappa.filter((t) => this.tempo >= t).length, chiaveLibera(this)].join("|");
+    const chiave = [s.giorno, s.fase, this.inGiro, this.alMomento, this.esito, this.scheda, JSON.stringify(this.extra), this.pausa, this.velocita, scena?.evento.id, viste, monete, this.largo, s.tutorial, this.orario.fineTappa.filter((t) => this.tempo >= t).length, chiaveLibera(this), chiaveOnline(this.rete)].join("|");
     if (forza || chiave !== this.chiave) {
       this.chiave = chiave;
       this.disegnaBarra(monete);
@@ -399,6 +447,7 @@ export class App {
       this.disegnaPannello();
       this.disegnaComandi();
       this.disegnaCronaca();
+      disegnaCampanello(this, this.el.porta);
     }
     const i = this.el.comandi.querySelector<HTMLElement>(".avanzo i");
     if (i) i.style.transform = `scaleX(${this.avanzamento()})`;
@@ -437,7 +486,7 @@ export class App {
     if (this.extra) {
       const e = this.extra;
       nome = `extra-${JSON.stringify(e)}`;
-      c = e.tipo === "impostazioni" ? pannelloImpostazioni(this) : e.tipo === "mete" ? pannelloMete(this) : e.tipo === "visita" ? pannelloVisita(this, e.id) : e.tipo === "luogo" ? pannelloLuogo(this, e.id) : e.id === "io" ? pannelloPelosetto(this) : pannelloCompagno(this, e.id);
+      c = e.tipo === "impostazioni" ? pannelloImpostazioni(this) : e.tipo === "mete" ? pannelloMete(this) : e.tipo === "visita" ? pannelloVisita(this, e.id) : e.tipo === "online" ? pannelloOnline(this) : e.tipo === "giocatore" ? pannelloGiocatore(this, e.id) : e.tipo === "stanza" ? pannelloStanza(this) : e.tipo === "luogo" ? pannelloLuogo(this, e.id) : e.id === "io" ? pannelloPelosetto(this) : pannelloCompagno(this, e.id);
       alto = e.tipo !== "luogo";
     } else if (this.scheda !== "citta") {
       nome = this.scheda;

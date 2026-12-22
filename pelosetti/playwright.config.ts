@@ -8,10 +8,10 @@ export default defineConfig({
   workers: 3,
   reporter: "list",
   use: {
-    baseURL: "http://localhost:4199",
+    baseURL: process.env.ONLINE_URL ?? "http://localhost:4199",
     launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   },
-  webServer: { command: "npx vite preview --port 4199 --strictPort", url: "http://localhost:4199", reuseExistingServer: true },
+  webServer: process.env.ONLINE_URL ? undefined : { command: "npx vite preview --port 4199 --strictPort", url: "http://localhost:4199", reuseExistingServer: true },
   projects: [
     { name: "telefono", use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },

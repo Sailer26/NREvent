@@ -25,6 +25,8 @@ function unFileSolo(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const unico = mode === "unico";
+  // Il server usa le stesse regole del gioco: si impacchetta in un file solo, con pg e ws a parte.
+  if (mode === "server") return { build: { ssr: "server/index.ts", outDir: "dist-server", target: "node22" } };
   return {
     base: "./",
     test: { include: ["test/**/*.test.ts"] },

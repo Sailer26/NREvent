@@ -1,4 +1,5 @@
 import { T } from "../data/interfaccia";
+import { O } from "../data/online";
 import { apri, SalvataggioNonValido } from "../save/salvataggio";
 import { riempi } from "../sim/testo";
 import type { App } from "./app";
@@ -56,5 +57,5 @@ export function pannelloImpostazioni(app: App): HTMLElement {
     bottone(T.impostazioni.nuova2si, async () => { await app.archivio.cancella(); app.nascita(); }, { tipo: "pericolo largo", id: "nuova-2" }));
   passo0();
   return h("div", { style: "display:grid;gap:14px" }, testata(app, T.impostazioni.titolo),
-    h("section", { class: "scheda" }, interruttore("effetti"), interruttore("musica")), zona, nuova, h("p", { class: "tenue" }, T.impostazioni.privacy));
+    h("section", { class: "scheda" }, interruttore("effetti"), interruttore("musica")), zona, nuova, h("p", { class: "tenue" }, app.rete?.iscritto ? O.privacy : T.impostazioni.privacy));
 }

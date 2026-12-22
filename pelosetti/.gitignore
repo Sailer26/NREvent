@@ -5,3 +5,5 @@ pelosetti.html
 test-results
 playwright-report
 *.log
+dist-server
+.env
