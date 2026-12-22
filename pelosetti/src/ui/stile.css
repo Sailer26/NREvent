@@ -187,3 +187,10 @@ body.pagina-galleria #app { position: static; }
 .galleria figure { margin: 0; text-align: center; }
 .galleria canvas { width: 100%; max-width: 150px; }
 .galleria figcaption { font-size: 12px; }
+
+/* ───── Fumetti in città */
+.bolle { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bolla { position: absolute; left: 0; top: 0; background: var(--bianco); border-radius: 14px; padding: 6px 12px 7px; width: max-content; max-width: 176px; text-align: center; line-height: 1.2; box-shadow: 0 2px 0 var(--linea), 0 3px 10px rgba(59, 31, 51, .2); }
+.bolla::after { content: ""; position: absolute; left: calc(50% - 7px); bottom: -8px; border: 7px solid transparent; border-top: 9px solid var(--bianco); border-bottom: 0; }
+.bolla.mia { font-family: var(--titoli); font-weight: 700; font-size: 17px; z-index: 2; background: var(--inchiostro); color: #fff7e8; box-shadow: 0 3px 10px rgba(59, 31, 51, .3); }
+.bolla.mia::after { border-top-color: var(--inchiostro); }

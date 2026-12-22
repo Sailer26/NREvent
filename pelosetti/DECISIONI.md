@@ -34,3 +34,13 @@ Scelte prese durante lo sviluppo, dalla più generale alla più minuta.
 - Le risposte sono in ordine casuale, così non si sceglie a memoria per posizione.
 - Caratteri: Grandstander e Nunito (licenza OFL), inclusi nel gioco e mai scaricati da internet durante la partita.
 - `?seme=123` rende ripetibile una partita nuova: serve alle prove.
+
+## Città
+
+- La mappa è un'isola di 25×25 caselle: strade ogni 6 caselle, isolati quadrati in mezzo. Le basi degli edifici sono quadrate, così l'ordine davanti/dietro si calcola con la somma delle coordinate.
+- Gli edifici sono disegnati una volta in Canvas 2D e usati come texture in PixiJS. Le finestre accese sono uno strato separato che compare di sera.
+- Dove si trova ciascuno dipende solo dall'orario del giorno: pausa, x3 e chiusura della pagina non cambiano nulla.
+- Se un edificio copre il mio pelosetto diventa trasparente. Durante un evento la telecamera si avvicina un poco, ma solo se lo sta seguendo.
+- Ai compagni impegnati in un evento nel posto si aggiungono altri compagni di passaggio: fanno compagnia, non producono effetti.
+- Con `prefers-reduced-motion` restano gli spostamenti, che servono a capire, e si fermano oscillazioni, acqua e fumo.
+- `?prova` espone l'oggetto `gioco` nella console, per i test automatici.

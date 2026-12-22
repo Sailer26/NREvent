@@ -1,8 +1,16 @@
 import "./ui/stile.css";
-import { creaVistaSemplice } from "./city/vistaSemplice";
+import { creaCitta } from "./city/cittaPixi";
 import { App } from "./ui/app";
 import { mostraGalleria } from "./ui/galleria";
+import { mostraAzioni } from "./ui/galleria2";
 
 const radice = document.getElementById("app")!;
-if (new URLSearchParams(location.search).has("galleria")) mostraGalleria(radice);
-else void new App(radice, creaVistaSemplice).avvia();
+const parametri = new URLSearchParams(location.search);
+if (parametri.has("galleria")) mostraGalleria(radice);
+else if (parametri.has("azioni")) mostraAzioni(radice);
+else {
+  const app = new App(radice, creaCitta);
+  // Per le prove automatiche e per curiosare dalla console: ?prova
+  if (parametri.has("prova")) Object.assign(window, { gioco: app });
+  void app.avvia();
+}
