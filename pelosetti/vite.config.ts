@@ -1,5 +1,6 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { defineConfig, type Plugin } from "vite";
+import type { Plugin } from "vite";
+import { defineConfig } from "vitest/config";
 
 /** Riunisce pagina, stile e codice in un solo file che si apre con un doppio clic. */
 function unFileSolo(): Plugin {
@@ -26,6 +27,7 @@ export default defineConfig(({ mode }) => {
   const unico = mode === "unico";
   return {
     base: "./",
+    test: { include: ["test/**/*.test.ts"] },
     plugins: unico ? [unFileSolo()] : [],
     build: {
       outDir: unico ? "dist-unico" : "dist",

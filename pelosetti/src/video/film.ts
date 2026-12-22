@@ -243,7 +243,7 @@ export class Film {
     this.fumetto(c, e.dice, LARGO / 2, 670, 92, 760, rimbalzo((t - 0.15) / 0.35), 790, altro ? -90 : 0);
     c.save();
     c.globalAlpha = freno((t - 1) / 0.5);
-    this.titolo(c, T.video.grazie, LARGO / 2, 250, 70, 500);
+    this.titolo(c, T.video.grazie, LARGO / 2, 150, 70, 500);
     c.restore();
   }
 

@@ -34,7 +34,8 @@ function miniatura(r: Ricordo): HTMLCanvasElement {
   if (!el) {
     const t = tela(81, 144);
     const f = new Film(r);
-    f.disegna(t.ctx, 0.9, 81);
+    // Il finale è diverso ogni sera e non richiede lo sfondo della città.
+    f.disegna(t.ctx, f.copione.quadri.at(-1)!.t0 + 1.3, 81);
     f.libera();
     el = t.el;
     el.setAttribute("role", "presentation");

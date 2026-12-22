@@ -244,11 +244,25 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
   const osserva = new ResizeObserver(() => app.resize());
   osserva.observe(el);
 
-  let orologio = 0;
+  let orologio = 0, lento = 0, ultimaVolta = 0;
+  /** Se il telefono arranca per un paio di secondi, si disegna a definizione più bassa. */
+  function alleggerisci() {
+    const ora = performance.now(), d = ora - ultimaVolta;
+    ultimaVolta = ora;
+    // Le pause lunghe sono schede in secondo piano, non lentezza.
+    if (d > 500) return;
+    lento = lento * 0.97 + d * 0.03;
+    if (lento > 30 && app.renderer.resolution > 1) {
+      app.renderer.resolution = Math.max(1, app.renderer.resolution - 0.5);
+      app.resize();
+      lento = 0;
+    }
+  }
   const bollaDi = new Map<string, HTMLDivElement>();
 
   function disegna(s: Stato, o: Orario, tempo: number, dt: number) {
     orologio += dt;
+    alleggerisci();
     const fermo = riduciMoto();
     const f = `${s.io.dna.seme}|${s.giorno}|${s.indossa}|${s.compagni.map((c) => c.id + c.dna.seme)}|${s.casa.livello}`;
     if (f !== firma) {

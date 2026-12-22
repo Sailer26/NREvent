@@ -96,6 +96,7 @@ export function mostraNascita(app: App, fatto: (s: Stato) => void) {
       titolo.textContent = T.uova.tocca[tocchi]!;
       if (tocchi >= 3) {
         nato = ora();
+        sotto.querySelector("button")?.remove();
         setTimeout(() => nome(i, sotto), 1500);
       }
     };

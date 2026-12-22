@@ -61,3 +61,24 @@ Scelte prese durante lo sviluppo, dalla più generale alla più minuta.
 - Esportazione, in ordine: WebCodecs (1080×1920, o 720×1280 se il dispositivo non regge); registrazione in tempo reale a 720×1280 con MP4 o WebM, secondo il browser; messaggio chiaro se non c'è niente.
 - Quando il browser non sa scrivere AAC si usa `@mediabunny/aac-encoder` (licenza MPL-2.0, circa 1,1 MB), caricato solo al momento dell'esportazione.
 - Il menu di condivisione si apre con un secondo tocco: i browser lo permettono solo subito dopo un gesto, e preparare il file richiede più tempo.
+
+## Codice amico, suoni e prestazioni
+
+- Il codice comincia con `PELO1.` e contiene aspetto, nome, carattere, tratti e livelli, più un controllo che scopre errori di copia. Il controllo non è una firma: chi vuole può costruirsi un pelosetto fortissimo, ma ogni valore viene comunque verificato.
+- Dal testo incollato si tolgono spazi, a capo e parole intorno al codice.
+- Un visitatore non insegna segreti: porta i livelli che aveva, senza la storia della sua partita.
+- La musica parte solo dopo il primo tocco, come chiedono i browser, e tace mentre si guarda un video o la scheda è nascosta.
+- Se la città scende sotto i 30 fotogrammi al secondo per un paio di secondi, la definizione cala da sola.
+
+## Funzioni future: come preparare il codice
+
+Nessuna di queste esiste nel gioco, nemmeno come pulsante. I punti in cui innestarle:
+
+- **Server e account**: `Archivio` (`src/save/salvataggio.ts`) è l'unico punto che legge e scrive la partita. Un archivio remoto può avere le stesse funzioni; schema e migrazioni restano uguali. In caso di conflitto tra dispositivi va scelta una partita, non mescolata.
+- **Multigiocatore**: la simulazione è deterministica (seme + scelte), quindi basta scambiarsi seme e scelte e ricalcolare. Le regole vanno però eseguite anche dal server: `src/sim` non usa grafica né browser e gira già in Node.
+- **Pelosetti che si aggiornano**: il codice amico ha un numero di versione. Un codice 2 potrebbe contenere un indirizzo da cui leggere la copia recente; il controllo dei dati resta `leggiCodice`.
+- **Chat**: tenerla fuori da `src/sim`. Servono moderazione e regole per i minori prima del codice.
+- **Pubblicità e pagamenti**: le monete cambiano solo in `src/sim/partita.ts` e `giornata.ts`. Un acquisto vero dovrebbe passare da una funzione separata, verificata da un server. Le abilità restano fuori dalla vendita.
+- **Statuette 3D**: il DNA descrive forma e parti con nomi e misure, non immagini. Un generatore di modelli può partire dallo stesso DNA.
+- **Vendita di pelosetti**: serve un proprietario certo, quindi account e server. Il codice amico è una copia e non prova la proprietà.
+- **Opzione «adulto»**: `adulto` oggi è solo la quarta fase di crescita. Eventuali testi diversi andrebbero in un secondo insieme dentro `src/data`, scelto all'avvio e con verifica dell'età.
