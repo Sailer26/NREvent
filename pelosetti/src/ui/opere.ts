@@ -1,4 +1,5 @@
 /** Opere, guardaroba e reputazione nella scheda del pelosetto. */
+import { TRAME } from "../data/storie";
 import { T } from "../data/interfaccia";
 import { NOME_ABILITA } from "../data/testi";
 import type { Ctx } from "../pet/disegno";
@@ -7,6 +8,7 @@ import { vestito } from "../sim/economia";
 import { faseCrescita } from "../sim/giornata";
 import { indossa, regalaOpera, valoreOpera, vendiOpera } from "../sim/partita";
 import { riempi } from "../sim/testo";
+import { N_FINALI } from "../sim/trame";
 import type { Abilita, Stato } from "../sim/tipi";
 import type { App } from "./app";
 import { bottone, h, svuota } from "./dom";
@@ -79,4 +81,9 @@ function reputazione(_: App, s: Stato): HTMLElement {
     h("div", { class: "metro", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(s.reputazione), "aria-label": T.scheda.reputazione }, h("i", { style: `width:${s.reputazione}%` })));
 }
 
+extraScheda.push((_app, s) => h("section", { class: "scheda" },
+  h("div", { class: "fila" }, h("h3", { class: "cresce" }, T.scheda.storie), h("span", { class: "tenue" }, riempi(T.scheda.storieConta, { n: s.finali.length, max: N_FINALI }))),
+  s.finali.length > 0 && h("p", { class: "tenue" }, T.scheda.storieCome),
+  s.finali.length ? h("ul", { class: "elenco" }, TRAME.filter((t) => s.finali.some((f) => f.startsWith(`${t.id}-`))).map((t) => h("li", null, h("b", null, t.titolo),
+    t.finali.map((f, i) => (s.finali.includes(`${t.id}-${i}`) ? h("p", null, f.titolo) : h("p", { class: "tenue" }, T.scheda.daScoprire)))))) : h("p", { class: "tenue" }, T.scheda.storieVuoto)));
 extraScheda.push(reputazione, opere, guardaroba);

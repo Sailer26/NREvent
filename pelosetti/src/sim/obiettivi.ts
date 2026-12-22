@@ -2,6 +2,7 @@ import { OBIETTIVI, type ObiettivoDef } from "../data/obiettivi";
 import { ART_CASA, NOME_ABILITA } from "../data/testi";
 import { LUOGO_DI } from "./abilita";
 import { prossimaCasa } from "./economia";
+import { chiuso, specialeOggi } from "./speciali";
 import { rng, scegli, scegliPesato, type Rng } from "./rng";
 import { riempi } from "./testo";
 import { ABILITA, ASSI, type Abilita, type LuogoId, type Obiettivo, type Pelosetto, type Prova, type Stato } from "./tipi";
@@ -63,6 +64,7 @@ export function proponiObiettivi(s: Stato, abitudine: (c: Pelosetto) => LuogoId)
       prova = { tipo: "abilita", abilita: a };
     } else prova = d.prova;
     const luogo = d.luogo === "abilita" ? LUOGO_DI[c.abilita!] : d.luogo === "abitudine" ? abitudine(c.altro!) : d.luogo;
+    if (chiuso(s, luogo)) continue;
     const casa = prossimaCasa(s);
     const v = {
       altro: c.altro?.nome,
@@ -81,6 +83,9 @@ export function proponiObiettivi(s: Stato, abitudine: (c: Pelosetto) => LuogoId)
     });
   }
   const scelti: Obiettivo[] = [];
+  // Nei giorni speciali il primo obiettivo è quello che si può fare solo oggi.
+  const sp = specialeOggi(s)?.obiettivo;
+  if (sp) scelti.push({ id: sp.id, testo: sp.testo, motivo: sp.motivo, luogo: sp.luogo as LuogoId, prova: sp.prova as Prova, premio: sp.premio });
   const tipo = (o: Obiettivo) => (o.prova.tipo === "abilita" ? `ab-${o.prova.abilita}` : o.prova.tipo);
   while (scelti.length < 3) {
     const liberi = possibili.filter((p) => !scelti.some((x) => x.testo === p.o.testo || x.id === p.o.id));

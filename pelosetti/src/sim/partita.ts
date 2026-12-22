@@ -9,7 +9,7 @@ import { hash, intero, limita, mescola, rng, scegli } from "./rng";
 import { riempi } from "./testo";
 import { ABILITA, ASSI, type Abilita, type Cambiamento, type Pelosetto, type StatoAbilita, type Stato } from "./tipi";
 
-export const VERSIONE = 1;
+export const VERSIONE = 2;
 export const MAX_VISITATORI = 5;
 export const N_COMPAGNI = 11;
 
@@ -74,6 +74,7 @@ export function nuovaPartita(seme: number, uovo: number, nome?: string): Stato {
     guardaroba: [], indossa: [], compagni,
     relazioni: Object.fromEntries(compagni.map((c) => [c.id, nuovaRelazione()])),
     obiettivi: [], giornata: null, ricordi: [], opere: [], usati: {}, storia: [], tutorial: 0,
+    trama: null, trameFatte: [], finali: [],
   };
   preparaMattina(s);
   return s;

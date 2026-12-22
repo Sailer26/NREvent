@@ -1,3 +1,4 @@
+import { TRAME } from "../data/storie";
 import { validaDNA } from "../pet/dna";
 import { problemi } from "../sim/limiti";
 import { pulisciNome, VERSIONE } from "../sim/partita";
@@ -28,6 +29,11 @@ const MIGRAZIONI: Record<number, (s: Grezzo) => Grezzo> = {
       stato: { storia: [], tutorial: 99, ...stato, versione: 1 },
     };
   },
+  // Lo schema 1 non aveva le storie a puntate. Vale anche per la copia del mattino.
+  1: (s) => {
+    const agg = (x: unknown) => (x ? { trama: null, trameFatte: [], finali: [], ...(x as Grezzo), versione: 2 } : null);
+    return { ...s, schema: 2, stato: agg(s.stato), prima: agg(s.prima) };
+  },
 };
 
 export class SalvataggioNonValido extends Error {}
@@ -52,7 +58,8 @@ export function apri(x: unknown): Salvataggio {
       if (!validaDNA(p.dna) || !pulisciNome(p.nome)) throw new Error("pelosetto");
       if (!st.relazioni[p.id] && p !== st.io) throw new Error("relazioni");
     }
-    if (!["mattina", "momento", "sera"].includes(st.fase) || (st.fase !== "mattina" && !st.giornata) || !(st.giorno >= 1) || !Array.isArray(st.ricordi) || st.obiettivi.length !== 3) throw new Error("fase");
+    if (!["mattina", "momento", "sera"].includes(st.fase) || (st.fase !== "mattina" && !st.giornata) || !(st.giorno >= 1) || !Array.isArray(st.ricordi) || st.obiettivi.length !== 3 ||
+      !Array.isArray(st.trameFatte) || !Array.isArray(st.finali) || (st.trama && (!TRAME.some((t) => t.id === st.trama!.id) || !Number.isFinite(st.trama.somma)))) throw new Error("fase");
     guai = problemi(st);
   } catch {
     throw new SalvataggioNonValido("Il salvataggio è rovinato e non si può aprire.");

@@ -24,6 +24,9 @@ async function nasce(p: Page, url: string, nome?: string) {
   await id(p, "obiettivo-0").waitFor();
 }
 async function giornata(p: Page, quale = 0) {
+  // Quando c'è una puntata, prima si sceglie il bivio.
+  await p.locator('[data-id="bivio-0"], [data-id="obiettivo-0"]').first().waitFor();
+  if (await id(p, "bivio-0").count()) await id(p, `bivio-${quale % 2}`).click();
   await id(p, `obiettivo-${quale}`).click();
   await id(p, "sera").click();
   await id(p, "risposta-0").click();
@@ -42,6 +45,29 @@ test("una partita nuova arriva al giorno 3 senza errori", async ({ page }) => {
   }
   await expect(page.locator(".barra")).toContainText("Giorno 3");
   await expect(page.locator(".barra")).toContainText("Ciuffo");
+  expect(guai).toEqual([]);
+});
+
+test("le storie arrivano a un finale e i giorni speciali si vedono, fino al giorno 9", async ({ page }) => {
+  const guai = ascolta(page);
+  await nasce(page, "./?seme=23");
+  let bivi = 0, speciali = 0, finali = 0;
+  for (let g = 0; g < 8; g++) {
+    await page.locator('[data-id="bivio-0"], [data-id="obiettivo-0"]').first().waitFor();
+    if (await id(page, "bivio-0").count()) {
+      bivi++;
+      // Ricaricando a metà scelta il bivio è ancora lì.
+      if (bivi === 1) await page.reload();
+    }
+    if (await page.getByText("Giorno speciale").count()) speciali++;
+    await giornata(page, g % 3);
+    if (await page.getByText("Nuovo finale scoperto").count()) finali++;
+    await id(page, "domani").click();
+  }
+  await expect(page.locator(".barra")).toContainText("Giorno 9");
+  expect(bivi).toBeGreaterThanOrEqual(3);
+  expect(speciali).toBeGreaterThanOrEqual(1);
+  expect(finali).toBeGreaterThanOrEqual(1);
   expect(guai).toEqual([]);
 });
 

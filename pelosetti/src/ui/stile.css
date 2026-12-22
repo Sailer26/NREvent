@@ -226,3 +226,11 @@ canvas.ritratto { flex: none; }
 .archivio button { border: 0; background: none; padding: 4px; border-radius: 14px; cursor: pointer; display: grid; justify-items: center; gap: 3px; font-family: var(--titoli); font-weight: 650; }
 .archivio canvas { border-radius: 10px; }
 .archivio button[aria-pressed="true"] { background: var(--sole); }
+
+/* Storie e giorni speciali */
+.occhiello { font-weight: 800; color: #8a3a1c; }
+.scheda.speciale { background: #ffd98a; }
+.scheda.domani { background: var(--inchiostro); color: #fff6e2; }
+.scheda.domani .occhiello { color: #ffd76a; }
+.racconto { font-size: 18px; line-height: 1.45; }
+.promessa { border-left: 5px solid var(--sole2); padding-left: 12px; font-weight: 700; }

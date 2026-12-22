@@ -5,10 +5,12 @@ import { disegnaAzione } from "../pet/azioni";
 import { disegnaPelosetto, TAGLIA, type Ctx } from "../pet/disegno";
 import { faseCrescita } from "../sim/giornata";
 import { hash } from "../sim/rng";
+import { specialeOggi } from "../sim/speciali";
 import type { Espressione, LuogoId, Pelosetto, Stato } from "../sim/tipi";
 import { riduciMoto } from "../ui/dom";
 import { disegnaEdificio, ingombro } from "./edifici";
-import { daIso, EDIFICI, iso, isolatoDi, ISOLATI_MAPPA, LATO, TX, TY, type Edificio } from "./mappa";
+import { daIso, EDIFICI, iso, isolatoDi, ISOLATI_MAPPA, LATO, lunghezza, lungo, percorso, PORTE, TX, TY, type Edificio } from "./mappa";
+import { festone, granelli } from "./cielo";
 import { MARE, ORE, sfuma } from "./luce";
 import type { Orario } from "./orario";
 import { BORDO, disegnaPorta, disegnaTerreno, RIQUADRO } from "./terreno";
@@ -202,6 +204,109 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
   segno.zIndex = 1000;
   corpi.addChild(segno);
 
+  // ───── Giorni speciali
+  let terraBianca: Sprite | null = null;
+  const manti: { s: Sprite; c: Corpo }[] = [];
+  /** La neve si posa in alto: si prepara solo la prima volta che nevica. */
+  function innevaCitta(tutti: Corpo[]) {
+    terraBianca = new Sprite(tela(RIQUADRO.w, RIQUADRO.h, 1, (c) => {
+      c.translate(-RIQUADRO.x, -RIQUADRO.y);
+      disegnaTerreno(c);
+      c.globalCompositeOperation = "source-atop";
+      c.fillStyle = "rgba(246, 251, 255, .74)";
+      c.beginPath();
+      for (const [i, p] of [iso(0, 0), iso(LATO, 0), iso(LATO, LATO), iso(0, LATO)].entries()) c[i ? "lineTo" : "moveTo"](p[0], p[1]);
+      c.fill();
+    }));
+    terraBianca.position.set(RIQUADRO.x, RIQUADRO.y);
+    mondo.addChildAt(terraBianca, mondo.getChildIndex(terra) + 1);
+    const fatte = new Map<string, Texture>();
+    for (const x of tutti) {
+      if (x.e.tipo === "lampione") continue;
+      const q = ingombro(x.e), [ox, oy] = iso(x.e.x, x.e.y);
+      const k = ["albero", "cespuglio", "panchina"].includes(x.e.tipo) ? `${x.e.tipo}${x.e.v}` : x.e.tipo === "casa" ? `casa${livelloCasa}` : `${x.e.x},${x.e.y}`;
+      let t = fatte.get(k);
+      if (!t) fatte.set(k, (t = tela(q.w, q.h, 1.4, (c) => {
+        c.save();
+        c.translate(-q.x - ox, -q.y - oy);
+        disegnaEdificio(c, x.e, "base", livelloCasa);
+        c.restore();
+        c.globalCompositeOperation = "source-in";
+        const g = c.createLinearGradient(0, 0, 0, q.h);
+        g.addColorStop(0, "rgba(250,253,255,.95)");
+        g.addColorStop(0.42, "rgba(250,253,255,.72)");
+        g.addColorStop(0.62, "rgba(250,253,255,.06)");
+        g.addColorStop(1, "rgba(250,253,255,0)");
+        c.fillStyle = g;
+        c.fillRect(0, 0, q.w, q.h);
+      })));
+      const s = new Sprite(t);
+      s.scale.set(1 / 1.4);
+      s.position.set(ox + q.x, oy + q.y);
+      s.zIndex = x.s.zIndex + 0.0005;
+      corpi.addChild(s);
+      manti.push({ s, c: x });
+    }
+  }
+  function sciogli() {
+    const viste = new Set<Texture>();
+    for (const m of manti) {
+      viste.add(m.s.texture);
+      m.s.destroy();
+    }
+    for (const t of viste) t.destroy(true);
+    manti.length = 0;
+    terraBianca?.destroy({ texture: true, textureSource: true });
+    terraBianca = null;
+  }
+  // Una fila di papere che gira per la città
+  const papera = tela(44, 40, 2, (c) => {
+    c.translate(20, 34);
+    c.fillStyle = "rgba(59,31,51,.2)";
+    c.beginPath();
+    c.ellipse(0, 0, 13, 4.5, 0, 0, 7);
+    c.fill();
+    c.strokeStyle = "#3b1f33";
+    c.lineWidth = 1.8;
+    c.lineJoin = "round";
+    const parte = (colore: string, f: () => void) => {
+      c.beginPath();
+      f();
+      c.fillStyle = colore;
+      c.fill();
+      c.stroke();
+    };
+    parte("#f28a2e", () => { c.rect(-4, -5, 3, 5); c.rect(3, -5, 3, 5); });
+    parte("#fff7e2", () => { c.moveTo(-15, -17); c.quadraticCurveTo(-12, -3, 1, -4); c.quadraticCurveTo(13, -4, 12, -14); c.quadraticCurveTo(4, -19, -5, -14); c.closePath(); });
+    parte("#fff7e2", () => c.arc(9, -21, 7, 0, 7));
+    parte("#f28a2e", () => { c.moveTo(15, -23); c.lineTo(22, -20); c.lineTo(15, -18); c.closePath(); });
+    c.fillStyle = "#3b1f33";
+    c.beginPath();
+    c.arc(11, -23, 1.5, 0, 7);
+    c.fill();
+  });
+  const giriPapere = [0, 4, 9].map((i) => {
+    const a = PORTE[i % PORTE.length]!, b = PORTE[(i + 7) % PORTE.length]!;
+    const via = percorso(a, b);
+    return { via, L: lunghezza(via) };
+  });
+  const papere = giriPapere.flatMap((g, i) => Array.from({ length: 7 }, (_, n) => {
+    const s = new Sprite(papera);
+    s.anchor.set(20 / 44, 34 / 40);
+    s.visible = false;
+    corpi.addChild(s);
+    return { s, g, i, n };
+  }));
+  const corde = new Graphics();
+  // I pali stanno tra gli altri corpi, così nessuno ci passa sotto per sbaglio.
+  const pali4 = [0, 1, 2, 3].map(() => {
+    const g = new Graphics().moveTo(0, 0).lineTo(0, -77).stroke({ color: 0x7a4b32, width: 3.5, cap: "round" });
+    corpi.addChild(g);
+    return g;
+  });
+  mondo.addChild(corde);
+  const cielo = new Graphics();
+  app.stage.addChild(cielo);
   // ───── Telecamera
   let zoom = 1, spinta = 1, cx = 0, cy = 0, segue = true, margine = 0, primo = true, largo = 0;
   let mx = 0, my = 0;
@@ -279,13 +384,17 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
         for (const x of [casaCorpo?.s, casaCorpo?.luci]) x?.destroy({ texture: true, textureSource: true });
         casaCorpo = faiCorpo(casaE, s.casa.livello);
         livelloCasa = s.casa.livello;
+        sciogli();
       }
     }
+    const sp = specialeOggi(s), tempoFa = sp?.cielo;
 
     // Luce del giorno
-    const luce = o.luce(tempo);
-    const tinta = sfuma(ORE, luce), notte = Math.min(1, Math.max(0, (luce - 0.76) / 0.12));
-    app.renderer.background.color = sfuma(MARE, luce);
+    // Senza corrente è buio anche di giorno, e le luci restano spente.
+    const buio = tempoFa === "buio" && (s.fase !== "sera" || tempo < o.durata);
+    const luce = buio ? Math.max(0.93, o.luce(tempo)) : tempoFa === "pioggia" ? Math.max(0.12, o.luce(tempo)) : o.luce(tempo);
+    const tinta = tempoFa === "pioggia" && luce < 0.8 ? 0xa9b9cf : sfuma(ORE, luce), notte = Math.min(1, Math.max(0, (luce - 0.76) / 0.12));
+    app.renderer.background.color = tempoFa === "pioggia" && luce < 0.8 ? 0x5c93a5 : sfuma(MARE, luce);
     terra.tint = tinta;
     // I pelosetti restano leggibili anche al buio.
     const tintaPet = notte > 0 ? sfuma([[0, "#ffffff"], [1, "#b9b6dc"]], notte) : 0xffffff;
@@ -293,13 +402,21 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     for (const c of tutti) {
       c.s.tint = tinta;
       if (c.luci) {
-        c.luci.visible = notte > 0;
+        c.luci.visible = notte > 0 && !buio;
         c.luci.alpha = notte * c.s.alpha;
       }
     }
     for (const p of porte) p.tint = tinta;
-    aloni.visible = notte > 0;
+    aloni.visible = notte > 0 && !buio;
     aloni.alpha = notte;
+    const nevica = tempoFa === "neve";
+    if (nevica && !terraBianca) innevaCitta(tutti);
+    else if (!nevica && terraBianca) sciogli();
+    if (terraBianca) terraBianca.tint = tinta;
+    for (const m of manti) {
+      m.s.tint = tinta;
+      m.s.alpha = m.c.s.alpha;
+    }
 
     // Acqua e fumo
     const q = fermo ? 0.4 : orologio;
@@ -319,6 +436,37 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     for (let i = 0; i < 5; i++) {
       const k = (q * 0.32 + i / 5) % 1;
       fumo.circle(ux + Math.sin(k * 5 + i) * 5 + k * 10, uy - 90 - k * 46, 4 + k * 8).fill({ color: 0xfffaf0, alpha: 0.6 * (1 - k) });
+    }
+
+    for (const p of papere) {
+      p.s.visible = tempoFa === "papere";
+      if (!p.s.visible) continue;
+      // Avanti e indietro lungo la strada, in fila.
+      const d = (q * 0.9 + p.i * 6 - p.n * 0.62 + 400) % (p.g.L * 2), torna = d > p.g.L;
+      const v = lungo(p.g.via, torna ? p.g.L * 2 - d : d), [px, py] = iso(v.x, v.y);
+      p.s.position.set(px, py - Math.abs(Math.sin(q * 9 + p.n)) * 2);
+      p.s.rotation = Math.sin(q * 9 + p.n) * 0.09;
+      p.s.scale.set((v.dx - v.dy) * (torna ? -1 : 1) < 0 ? -0.5 : 0.5, 0.5);
+      p.s.zIndex = v.x + v.y;
+      p.s.tint = tintaPet;
+    }
+    corde.clear();
+    for (const g of pali4) g.visible = !!sp?.festoni;
+    if (sp?.festoni) {
+      const b = isolatoDi(sp.festoni), su = (x: number, y: number): [number, number] => { const v = iso(b.x + x, b.y + y); return [v[0], v[1] - 74]; };
+      const pali = [su(0.15, 0.15), su(4.85, 0.15), su(4.85, 4.85), su(0.15, 4.85)];
+      for (const [i, [x, y]] of pali.entries()) {
+        const g = pali4[i]!, [bx, by] = daIso(x, y + 74);
+        g.position.set(x, y + 74);
+        g.zIndex = bx + by;
+        g.tint = tinta;
+      }
+      for (let i = 0; i < 4; i++) {
+        const f = festone(pali[i]!, pali[(i + 1) % 4]!, q);
+        corde.poly(f.corda.flat(), false).stroke({ color: 0x3b1f33, width: 1.4 });
+        for (const x of f.bandiere) corde.poly([x.x - 5, x.y, x.x + 5, x.y, x.x + Math.sin(x.a) * 12, x.y + 11]).fill(x.colore);
+      }
+      corde.tint = tinta;
     }
 
     // Pelosetti
@@ -397,6 +545,16 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     mondo.scale.set(z);
     mondo.position.set(mx, my);
     primo = false;
+
+    cielo.clear();
+    for (const g of granelli(tempoFa, q, w, h, 1, notte)) {
+      const c = Math.cos(g.a), n = Math.sin(g.a);
+      if (g.forma === "cerchio") cielo.circle(g.x, g.y, g.r).fill({ color: g.colore, alpha: g.alfa });
+      else if (g.forma === "carta") {
+        const u = g.r, v = g.r * 0.6;
+        cielo.poly([[-u, -v], [u, -v], [u, v], [-u, v]].flatMap(([x, y]) => [g.x + x! * c - y! * n, g.y + x! * n + y! * c])).fill({ color: g.colore, alpha: g.alfa });
+      } else cielo.moveTo(g.x, g.y).lineTo(g.x - (g.forma === "scia" ? c : -n) * g.r, g.y - (g.forma === "scia" ? n : c) * g.r).stroke({ color: g.colore, alpha: g.alfa, width: g.forma === "scia" ? 3 : 1.6, cap: "round" });
+    }
 
     // Fumetti in HTML: testo nitido e leggibile a ogni zoom.
     for (const [id, b] of bollaDi) if (!usate.has(id)) {

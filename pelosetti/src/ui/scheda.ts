@@ -2,6 +2,7 @@ import { T } from "../data/interfaccia";
 import { INFO_LUOGO, INFO_TRATTO, NOME_ABILITA, NOME_FASE, NOME_LUOGO, NOME_TRATTO, POLI } from "../data/testi";
 import { faseCrescita } from "../sim/giornata";
 import { servono } from "../sim/abilita";
+import { defTrama } from "../sim/trame";
 import { descrivi } from "../sim/carattere";
 import { riempi } from "../sim/testo";
 import { ABILITA, ASSI, type LuogoId, type Pelosetto, type Stato } from "../sim/tipi";
@@ -15,6 +16,11 @@ const maiuscola = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 export function testata(app: App, titolo: string, prima?: Node): HTMLElement {
   return h("div", { class: "testata" }, prima, h("h2", null, titolo), bottoneIcona(T.chiudi, "x", () => app.vai("citta"), "", "chiudi"));
 }
+
+const soprannome = (s: Stato) => {
+  const [id, n] = s.finali.at(-1)!.split("-");
+  return defTrama(id!).finali[Number(n)]!.soprannome;
+};
 
 export function assi(p: Pelosetto): HTMLElement {
   return h("div", { style: "display:grid;gap:12px" }, ASSI.map((a) => {
@@ -30,7 +36,7 @@ export function pannelloPelosetto(app: App): HTMLElement {
   const s = app.noto, io = s.io;
   const fase = faseCrescita(s.giorno);
   return h("div", { style: "display:grid;gap:14px" },
-    testata(app, io.nome),
+    testata(app, s.finali.length ? `${io.nome}, ${soprannome(s)}` : io.nome),
     h("div", { class: "scheda", style: "justify-items:center;text-align:center;background:#ffd98a" },
       vivo(io.dna, 240, 200, { fase, espressione: s.umore.tipo, indossa: s.indossa }),
       h("p", null, h("b", null, descrivi(io.carattere, io.tratti))), h("p", { class: "tenue" }, maiuscola(riempi(T.scheda.fase, { fase: NOME_FASE[fase], n: s.giorno })))),

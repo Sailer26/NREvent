@@ -11,7 +11,7 @@ import { ABILITA, type Stato } from "./tipi";
 export function punteggio(s: Stato): number {
   const rel = Object.values(s.relazioni).reduce((a, r) => a + r.punti, 0);
   const ab = ABILITA.reduce((a, k) => a + s.io.abilita[k].livello * 20 + s.io.abilita[k].exp * 0.5, 0);
-  return rel * 0.35 + ab * 0.5 + (s.monete + [0, 60, 240, 690, 1690][s.casa.livello]!) * 0.5 + s.reputazione * 1.2 + s.umore.valore * 0.35 + s.energia * 0.25;
+  return rel * 0.35 + ab * 0.5 + (s.monete + [0, 60, 190, 450, 930][s.casa.livello]!) * 0.5 + s.reputazione * 1.2 + s.umore.valore * 0.35 + s.energia * 0.25;
 }
 
 export function vincitePerRisposta(partite: number, giorni: number, seme0 = 1, dopo = 6): Record<string, { vittorie: number[] }> {

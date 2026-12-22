@@ -82,3 +82,16 @@ Nessuna di queste esiste nel gioco, nemmeno come pulsante. I punti in cui innest
 - **Statuette 3D**: il DNA descrive forma e parti con nomi e misure, non immagini. Un generatore di modelli può partire dallo stesso DNA.
 - **Vendita di pelosetti**: serve un proprietario certo, quindi account e server. Il codice amico è una copia e non prova la proprietà.
 - **Opzione «adulto»**: `adulto` oggi è solo la quarta fase di crescita. Eventuali testi diversi andrebbero in un secondo insieme dentro `src/data`, scelto all'avvio e con verifica dell'età.
+
+## Contro la monotonia (storie e giorni speciali)
+
+Dopo una prova vera il gioco annoiava dal sesto giorno: finita la cuccia, ogni giornata aveva la stessa forma.
+
+- **Storie a puntate**: dal terzo giorno, tre capitoli in tre giorni e uno di pausa. Al mattino c'è un bivio, la sera si vede com'è finita. Otto storie con tre finali ciascuna; prima di ripetersi si vedono tutte.
+- Per riuscire nel bivio contano carattere e abilità, quindi ciò che gli si insegna apre strade diverse. Alcune scelte premiano i «difetti».
+- Il terzo finale, quello storto, vale quanto gli altri: gli errori restano divertenti.
+- L'ultimo finale dà un soprannome. L'elenco dei finali è nella scheda del pelosetto.
+- **Giorni speciali**: uno ogni 2-3 giorni dal quinto. Cambiano la città, una regola vera e uno dei tre obiettivi. Il calendario dipende dal seme.
+- La sera anticipa solo cose che succederanno davvero.
+- **Case più vicine**: 130, 260 e 480 monete (erano 180, 450 e 1000) e Costruzione 2, 4 e 5. Prima in 30 giorni nessuno arrivava alla terza.
+- I salvataggi precedenti continuano: la prima storia comincia il mattino dopo.

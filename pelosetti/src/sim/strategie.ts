@@ -2,6 +2,7 @@
 import { giornoDopo, rispondi, scegliObiettivo } from "./giornata";
 import { costruisciCasa, nuovaPartita, vendiOpera } from "./partita";
 import { prossimaCasa } from "./economia";
+import { capitoloOggi, scegliTrama } from "./trame";
 import { intero, rng, type Rng } from "./rng";
 import type { RispostaMomento, Stato } from "./tipi";
 
@@ -28,6 +29,7 @@ export function giocaGiorno(s: Stato, strategia: Strategia, r: Rng): void {
       const utile = s.obiettivi.findIndex((o) => (casa.manca === "costruzione" ? o.luogo === "officina" : o.prova.tipo === "lavoro"));
       if (utile >= 0) i = utile;
     }
+    if (capitoloOggi(s)) scegliTrama(s, strategia === "tenera" ? 1 : strategia === "dura" ? 0 : intero(r, 0, 1));
     scegliObiettivo(s, i);
   }
   if (s.fase === "momento") rispondi(s, rispostaPer(strategia, s.giornata!.momento!.risposte, r));

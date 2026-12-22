@@ -1,8 +1,10 @@
 /** Disegna il minivideo: ogni fotogramma dipende solo dal copione e dal tempo. */
 import { disegnaEdificio, ingombro } from "../city/edifici";
+import { granelli } from "../city/cielo";
 import { esa, MARE, ORE, sfuma } from "../city/luce";
 import { EDIFICI, iso, isolatoDi } from "../city/mappa";
 import { disegnaPorta, disegnaTerreno } from "../city/terreno";
+import { GIORNI_SPECIALI, type Cielo } from "../data/speciali";
 import { T } from "../data/interfaccia";
 import { disegnaAzione, type AttoreInScena } from "../pet/azioni";
 import { disegnaPelosetto, misure, TAGLIA, type Ctx } from "../pet/disegno";
@@ -27,11 +29,16 @@ const rimbalzo = (x: number) => {
 /** Ogni tappa ha la sua ora del giorno. */
 const LUCE = [0.1, 0.35, 0.68, 0.84];
 
+/** Ogni giorno ha i suoi colori: fondo, raggi, collina. */
+const TINTE = [["#ffc53d", "#ffd56b", "#e9782f"], ["#5bb8a6", "#74c8b7", "#17766b"], ["#f28ab2", "#f7a5c4", "#b0416f"], ["#6fa8e0", "#8abaea", "#34568f"], ["#f08a4b", "#f7a068", "#8a3a4c"]] as const;
+
 export class Film {
+  private readonly speciale?: { nome: string; cielo: Cielo };
   readonly copione: Copione;
   private fondali = new Map<string, HTMLCanvasElement>();
   constructor(readonly r: Ricordo) {
     this.copione = regia(r);
+    this.speciale = GIORNI_SPECIALI.find((x) => x.id === r.speciale);
   }
   get durata() {
     return this.copione.durata;
@@ -97,10 +104,11 @@ export class Film {
   }
 
   private apertura(c: Ctx, t: number) {
-    this.raggi(c, "#ffc53d", "#ffd56b", 1060, t * 0.25);
+    const tinte = TINTE[this.r.giorno % TINTE.length]!;
+    this.raggi(c, tinte[0], tinte[1], 1060, t * 0.25);
     c.beginPath();
     c.ellipse(LARGO / 2, 1960, 1000, 640, 0, 0, 7);
-    c.fillStyle = "#e9782f";
+    c.fillStyle = tinte[2];
     c.fill();
     const s = rimbalzo(t / 0.45), io = this.io;
     c.save();
@@ -121,8 +129,11 @@ export class Film {
     c.translate(LARGO / 2, 680);
     c.scale(0.9 + 0.1 * s, 0.9 + 0.1 * s);
     c.rotate(0.02);
-    const testo = riempi(T.giorno, { n: this.r.giorno });
+    // Il cartellino dice cosa aspettarsi: la puntata, il giorno speciale o il giorno e basta.
+    const testo = this.r.puntata ?? this.speciale?.nome ?? riempi(T.giorno, { n: this.r.giorno });
     c.font = `800 84px ${TITOLI}`;
+    const lungo = c.measureText(testo).width;
+    if (lungo > 800) c.font = `800 ${(84 * 800) / lungo}px ${TITOLI}`;
     const w = c.measureText(testo).width + 90;
     c.beginPath();
     c.roundRect(-w / 2, -62, w, 124, 40);
@@ -133,6 +144,7 @@ export class Film {
     c.textBaseline = "middle";
     c.fillText(testo, 0, 6);
     c.restore();
+    this.cielo(c, t);
   }
 
   private titolo(c: Ctx, testo: string, x: number, y: number, corpo: number, max: number) {
@@ -151,7 +163,7 @@ export class Film {
   }
 
   private scena(c: Ctx, e: Evento, t: number, durata: number, zitto: boolean, i: number) {
-    const f = this.fondale(e.luogo, LUCE[Math.min(3, e.slot)]!);
+    const f = this.fondale(e.luogo, this.speciale?.cielo === "buio" ? 0.93 : LUCE[Math.min(3, e.slot)]!);
     // La macchina da presa si avvicina o scivola di lato, piano.
     const p = t / durata, lato = i % 2 ? 1 : -1;
     const z = 1 + (i % 2 ? 0.07 * p : 0.07 * (1 - p));
@@ -165,8 +177,34 @@ export class Film {
     c.scale(k, k);
     disegnaAzione(c, { azione: e.azione, tipo: e.tipo, espressione: e.espressione, io: this.io, altri: this.altri(e), t, durata, seme: hash(e.id, this.r.seme) });
     c.restore();
+    this.cielo(c, t + i * 5);
     if (!zitto && t > 1.5) this.fumetto(c, e.dice, LARGO / 2 - 40, 780, 60, 700, rimbalzo((t - 1.5) / 0.3), 870, e.altri.length ? -90 : -40);
     this.didascalia(c, e.testo, freno((t - 0.25) / 0.3));
+  }
+
+  private cielo(c: Ctx, t: number) {
+    for (const g of granelli(this.speciale?.cielo, t, LARGO, ALTO, 3)) {
+      c.save();
+      c.globalAlpha = g.alfa;
+      c.translate(g.x, g.y);
+      c.fillStyle = c.strokeStyle = g.colore;
+      c.lineCap = "round";
+      c.beginPath();
+      if (g.forma === "cerchio") {
+        c.arc(0, 0, g.r, 0, 7);
+        c.fill();
+      } else if (g.forma === "carta") {
+        c.rotate(g.a);
+        c.fillRect(-g.r, -g.r * 0.6, g.r * 2, g.r * 1.2);
+      } else {
+        const scia = g.forma === "scia";
+        c.lineWidth = scia ? 8 : 4;
+        c.moveTo(0, 0);
+        c.lineTo(-(scia ? Math.cos(g.a) : -Math.sin(g.a)) * g.r, -(scia ? Math.sin(g.a) : Math.cos(g.a)) * g.r);
+        c.stroke();
+      }
+      c.restore();
+    }
   }
 
   private didascalia(c: Ctx, testo: string, k: number) {
@@ -219,10 +257,11 @@ export class Film {
 
   private finale(c: Ctx, e: Evento, t: number) {
     const triste = ["triste", "spaventato", "assonnato"].includes(e.espressione);
-    this.raggi(c, triste ? "#3f7f9a" : "#e4572e", triste ? "#4a8ca8" : "#ec6b3c", 1150, t * 0.12);
+    const tinte = TINTE[(this.r.giorno + 2) % TINTE.length]!;
+    this.raggi(c, triste ? "#3f7f9a" : tinte[0], triste ? "#4a8ca8" : tinte[1], 1150, t * 0.12);
     c.beginPath();
     c.ellipse(LARGO / 2, 2010, 1050, 640, 0, 0, 7);
-    c.fillStyle = triste ? "#8cc3a8" : "#ffc53d";
+    c.fillStyle = triste ? "#8cc3a8" : tinte[2];
     c.fill();
     const io = this.io, altro = this.altri(e)[0];
     if (altro) {
@@ -282,7 +321,12 @@ export class Film {
     c.fillStyle = esa(sfuma(ORE, luce));
     c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = "source-over";
-    if (luce > 0.76) {
+    if (this.speciale?.cielo === "neve") {
+      // Il bianco schiarisce tutto, ma lascia leggere le forme.
+      c.fillStyle = "rgba(240,248,255,.5)";
+      c.fillRect(0, 0, W, H);
+    }
+    if (luce > 0.76 && this.speciale?.cielo !== "buio") {
       c.translate(LARGO * M + LARGO / 2, ALTO * M + cy);
       c.scale(Z, Z);
       c.translate(-ox, -oy);

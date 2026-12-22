@@ -141,9 +141,11 @@ export const PERCHE = {
   casa: "Nuova casa: {casa}",
   acquisto: "Acquisto: {cosa}",
   esperienza: "Esperienza {luogo}",
+  storia: "La storia: {storia}",
   buonGesto: "Un buon gesto notato in città",
 };
 
+export const FACILE = ["difficile", "può andare", "nelle sue corde"];
 export const UMORE_INIZIALE = "È appena nato: tutto è nuovo";
 export const UMORE_MISTO = "Una giornata con alti e bassi";
 export const UMORE_CALMO = "Una notte di sonno ha rimesso tutto a posto";

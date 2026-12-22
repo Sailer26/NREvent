@@ -1,9 +1,10 @@
 import { CASE, MOBILI, VESTITI } from "../data/negozio";
+import { specialeOggi } from "./speciali";
 import type { Stato } from "./tipi";
 
 /** La reputazione cambia i prezzi al massimo del 15%, in meglio o in peggio. */
 export const fattorePrezzo = (reputazione: number) => 1 - ((reputazione - 50) / 50) * 0.15;
-export const prezzo = (s: Stato, base: number) => Math.max(1, Math.round(base * fattorePrezzo(s.reputazione)));
+export const prezzo = (s: Stato, base: number) => Math.max(1, Math.round(base * fattorePrezzo(s.reputazione) * (specialeOggi(s)?.sconto ?? 1)));
 
 export function prossimaCasa(s: Stato): { livello: number; monete: number; costruzione: number; manca: "monete" | "costruzione" | null } | null {
   const livello = s.casa.livello + 1;

@@ -99,6 +99,8 @@ export interface Evento {
   importanza: number;
   abilita?: Abilita;
   obiettivo?: boolean;
+  /** Fa parte della storia a puntate. */
+  storia?: boolean;
 }
 
 export type Prova =
@@ -155,6 +157,17 @@ export interface Giornata {
   /** Indice della tappa dopo la quale arriva il momento educativo. */
   tappaMomento: number;
   cambiamenti: Cambiamento[];
+  /** Cosa è successo oggi nella storia a puntate. */
+  storia?: { id: string; altro: string; parte: number; scelta: number; riuscita: boolean; testo: string; finale?: number; nuovo?: boolean };
+}
+
+/** La storia in corso. "somma" decide il finale. */
+export interface Trama {
+  id: string;
+  altro: string;
+  parte: number;
+  somma: number;
+  scelta: number | null;
 }
 
 export type Fase = "mattina" | "momento" | "sera";
@@ -175,6 +188,10 @@ export interface Ricordo {
   casa: number;
   fase: number;
   tema: string;
+  /** Giorno speciale di quel giorno. */
+  speciale?: string;
+  /** Titolo della puntata, se c'era. */
+  puntata?: string;
 }
 
 export interface Opera {
@@ -218,4 +235,8 @@ export interface Stato {
   /** Storia dei cambiamenti di carattere, la più recente per prima. */
   storia: (Cambiamento & { giorno: number })[];
   tutorial: number;
+  trama: Trama | null;
+  trameFatte: { id: string; giorno: number }[];
+  /** Finali scoperti, come "calzini-0". L'ultimo dà il soprannome. */
+  finali: string[];
 }

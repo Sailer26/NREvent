@@ -1,7 +1,9 @@
 import { T } from "../data/interfaccia";
-import { AGGETTIVI, ART_CASA, A_LUOGO, NOME_ABILITA, NOME_FASE, NOME_UMORE, PENSIERI } from "../data/testi";
+import { AGGETTIVI, ART_CASA, FACILE, POLI, A_LUOGO, NOME_ABILITA, NOME_FASE, NOME_UMORE, PENSIERI } from "../data/testi";
 import { ABILITA_DI } from "../sim/abilita";
 import { prossimaCasa } from "../sim/economia";
+import { specialeDel, specialeOggi } from "../sim/speciali";
+import { capitoloOggi, defTrama, leggiConta, N_FINALI, probabilitaTrama } from "../sim/trame";
 import { faseCrescita } from "../sim/giornata";
 import { hash } from "../sim/rng";
 import { riempi } from "../sim/testo";
@@ -21,7 +23,35 @@ export function metroEnergia(v: number): HTMLElement {
     h("span", { class: "valore" }, String(Math.round(v))));
 }
 
+/** Cosa serve per riuscire e quanto è probabile, a parole. */
+function requisito(s: Stato, conta: Parameters<typeof leggiConta>[0]): HTMLElement {
+  const c = leggiConta(conta), p = probabilitaTrama(s.io, conta);
+  const cosa = "abilita" in c ? NOME_ABILITA[c.abilita] : POLI[c.asse][c.alto ? 1 : 0].toLowerCase();
+  return h("span", { class: "dove" }, h("span", null, riempi(T.mattina.conta, { cosa })), h("span", null, FACILE[p < 45 ? 0 : p < 65 ? 1 : 2]));
+}
+
+function cartaSpeciale(s: Stato): HTMLElement | null {
+  const sp = specialeOggi(s);
+  return sp && h("div", { class: "scheda speciale" }, h("span", { class: "occhiello" }, T.mattina.oggi), h("h3", null, sp.nome), h("p", null, sp.annuncio), h("p", null, h("b", null, sp.regola)));
+}
+
+/** Il bivio della storia: si sceglie prima dell'obiettivo. */
+function pannelloBivio(app: App): HTMLElement {
+  const s = app.stato, { def, cap, altro } = capitoloOggi(s)!;
+  const v = { nome: s.io.nome, altro: altro.nome };
+  return h("div", { style: "display:grid;gap:14px" },
+    cartaSpeciale(s),
+    h("div", { class: "fila" }, faccia(s, 84), ritratto(altro.dna, 60, { specchio: true }),
+      h("div", { class: "cresce" }, h("span", { class: "occhiello" }, `${riempi(T.mattina.storia, { n: s.trama!.parte + 1 })} · ${def.titolo}`), h("h2", null, cap.titolo))),
+    h("p", { class: "racconto" }, riempi(cap.testo, v)),
+    h("h3", null, T.mattina.bivio),
+    h("div", { class: "scelte" }, cap.scelte.map((c, i) =>
+      h("button", { type: "button", class: "scelta", "data-id": `bivio-${i}`, onclick: () => { suona("tocco"); app.bivio(i); } }, h("span", { class: "t" }, riempi(c.testo, v)), requisito(s, c.conta)))));
+}
+
 export function pannelloMattina(app: App): HTMLElement {
+  const cap = capitoloOggi(app.stato);
+  if (cap && app.stato.trama!.scelta === null) return pannelloBivio(app);
   const s = app.stato;
   const frasi = PENSIERI[s.umore.tipo];
   const fase = faseCrescita(s.giorno);
@@ -33,6 +63,7 @@ export function pannelloMattina(app: App): HTMLElement {
     h("div", { style: "display:grid;gap:4px" },
       h("p", null, h("b", null, riempi(T.mattina.umore, { umore: NOME_UMORE[s.umore.tipo] })), h("span", { class: "tenue" }, ` · ${s.umore.perche}`)),
       metroEnergia(s.energia)),
+    cap ? h("p", { class: "promessa" }, riempi(T.mattina.scelto, { luogo: A_LUOGO[cap.cap.luogo], scelta: riempi(cap.cap.scelte[s.trama!.scelta!]!.testo, { nome: s.io.nome, altro: cap.altro.nome }) })) : cartaSpeciale(s),
     app.suggerimento(0), s.monete >= 60 && s.casa.livello === 0 && app.suggerimento(4),
     h("h3", null, T.mattina.scegli),
     h("div", { class: "scelte" }, s.obiettivi.map((o, i) => {
@@ -100,6 +131,32 @@ function riassumi(l: Cambiamento[]): Cambiamento[] {
   return out.filter((c) => c.a !== c.da);
 }
 
+/** Com'è andata la puntata di oggi e, se è l'ultima, il finale. */
+function cartaStoria(s: Stato): HTMLElement | null {
+  const st = s.giornata!.storia;
+  if (!st) return null;
+  const def = defTrama(st.id), altro = s.compagni.find((c) => c.id === st.altro);
+  const v = { nome: s.io.nome, altro: altro?.nome ?? T.amici.visitatore };
+  const f = st.finale === undefined ? null : def.finali[st.finale]!;
+  return h("section", { class: `scheda ${f ? "speciale" : ""}` },
+    h("span", { class: "occhiello" }, riempi(T.sera.storia, { storia: def.titolo, n: st.parte + 1 })),
+    h("p", null, st.testo),
+    f && [h("h3", null, riempi(T.sera.finale, { titolo: f.titolo })), h("p", null, riempi(f.testo, v)),
+      h("p", null, h("b", null, st.nuovo ? riempi(T.sera.finaleNuovo, { n: s.finali.length, max: N_FINALI }) : T.sera.finaleVisto)), h("p", null, riempi(T.sera.soprannome, { s: f.soprannome }))]);
+}
+
+/** Un motivo per tornare: cosa aspetta domani. Dice solo cose vere. */
+function cartaDomani(s: Stato): HTMLElement | null {
+  const sp = specialeDel(s.seme, s.giorno + 1), t = s.trama;
+  const def = t && t.parte <= 2 ? defTrama(t.id) : null, cap = def?.capitoli[t!.parte];
+  const righe = [sp?.vigilia, cap && !sp?.chiusi?.includes(cap.luogo) && riempi(T.sera.continua, { titolo: cap.titolo })].filter((x) => !!x);
+  if (!righe.length) {
+    const poi = specialeDel(s.seme, s.giorno + 2);
+    return poi && h("section", { class: "scheda domani" }, h("p", null, h("b", null, riempi(T.sera.dopodomani, { nome: poi.nome }))));
+  }
+  return h("section", { class: "scheda domani" }, h("span", { class: "occhiello" }, T.sera.domani), righe.map((x) => h("p", null, h("b", null, x as string))));
+}
+
 export function pannelloSera(app: App): HTMLElement {
   const s = app.stato, g = s.giornata!;
   const tutti = riassumi(g.cambiamenti);
@@ -117,11 +174,13 @@ export function pannelloSera(app: App): HTMLElement {
       h("div", { class: "cresce" }, h("h2", null, riempi(T.sera.titolo, { n: s.giorno })),
         h("p", null, h("b", { class: g.riuscito ? "su" : "" }, g.riuscito ? T.sera.riuscito : T.sera.fallito), h("br"), h("span", { class: "tenue" }, g.obiettivo.testo)))),
     app.suggerimento(3),
+    cartaStoria(s),
     h("h3", null, T.sera.video), lettore(app, s.ricordi[0]!),
     casa && !casa.manca && h("div", { class: "suggerimento" }, h("p", null, riempi(T.sera.casaPronta, { casa: ART_CASA[casa.livello] })), bottone(T.sera.vaiCasa, () => app.vai("casa"), { tipo: "piccolo" })),
     h("h3", null, T.sera.cambiamenti),
     gruppo(T.sera.carattere, ["carattere"]), gruppo(T.sera.abilita, ["abilita", "opera"]), gruppo(T.sera.amicizie, ["relazione"]),
     gruppo(T.sera.monete, ["monete"], true), gruppo(T.sera.reputazione, ["reputazione"], true), gruppo(T.sera.casa, ["casa"]),
     h("p", { class: "tenue" }, `${riempi(T.mattina.umore, { umore: NOME_UMORE[s.umore.tipo] })}. ${s.umore.perche}`),
+    cartaDomani(s),
     bottone(riempi(T.sera.buonanotte, { nome: s.io.nome }), () => { suona("sera"); app.domani(); }, { tipo: "forte largo", icona: "luna", id: "domani" }));
 }

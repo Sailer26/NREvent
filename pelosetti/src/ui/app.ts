@@ -5,6 +5,7 @@ import { A_LUOGO, NOME_UMORE } from "../data/testi";
 import { apri, Archivio, SalvataggioNonValido, type Salvataggio } from "../save/salvataggio";
 import { faseCrescita, giornoDopo, rispondi, scegliObiettivo } from "../sim/giornata";
 import { VERSIONE } from "../sim/partita";
+import { capitoloOggi, scegliTrama } from "../sim/trame";
 import { riempi } from "../sim/testo";
 import type { Stato } from "../sim/tipi";
 import { bottone, bottoneIcona, h, icona, svuota, type Icona } from "./dom";
@@ -177,6 +178,12 @@ export class App {
 
   // ───── Azioni sul giorno
 
+  bivio(i: number) {
+    scegliTrama(this.stato, i);
+    this.registra();
+    this.inCima();
+    this.disegna(true);
+  }
   obiettivo(i: number) {
     const s = this.salva!;
     s.prima = structuredClone({ ...s.stato, ricordi: [] });
@@ -338,7 +345,7 @@ export class App {
       c = SCHEDE.find((v) => v.id === this.scheda)!.vista!(this);
       alto = true;
     } else if (this.esito) [c, nome] = [pannelloEsito(this), "esito"];
-    else if (this.stato.fase === "mattina") [c, nome] = [pannelloMattina(this), "mattina"];
+    else if (this.stato.fase === "mattina") [c, nome] = [pannelloMattina(this), capitoloOggi(this.stato) && this.stato.trama!.scelta === null ? "bivio" : "mattina"];
     else if (this.alMomento) [c, nome] = [pannelloMomento(this), "momento"];
     else if (this.stato.fase === "sera" && !this.inGiro) [c, nome, alto] = [pannelloSera(this), "sera", true];
     const stesso = nome === this.scrollDi;

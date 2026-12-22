@@ -65,7 +65,7 @@ export const MOBILI: Mobile[] = [
 export const CASE = [
   { monete: 0, costruzione: 0, lato: 4 },
   { monete: 60, costruzione: 1, lato: 5 },
-  { monete: 180, costruzione: 3, lato: 6 },
-  { monete: 450, costruzione: 5, lato: 7 },
-  { monete: 1000, costruzione: 7, lato: 8 },
+  { monete: 130, costruzione: 2, lato: 6 },
+  { monete: 260, costruzione: 4, lato: 7 },
+  { monete: 480, costruzione: 5, lato: 8 },
 ];

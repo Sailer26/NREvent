@@ -1,4 +1,5 @@
 import { EVENTI, SPECIALI, type TestoEvento } from "../data/eventi";
+import { GIORNI_SPECIALI } from "../data/speciali";
 import { MOMENTI, type MomentoDef } from "../data/momenti";
 import { OBIETTIVI } from "../data/obiettivi";
 import { A_LUOGO, NOMI_OPERE, NOME_ABILITA, PERCHE, UMORE_CALMO, UMORE_MISTO } from "../data/testi";
@@ -6,6 +7,8 @@ import { ABILITA_DI, impara, probabilitaRiuscita } from "./abilita";
 import { spostaAsse } from "./carattere";
 import { affinita, amici, cambiaRelazione, raffredda } from "./relazioni";
 import { prossimaCasa } from "./economia";
+import { chiuso, specialeOggi } from "./speciali";
+import { capitoloOggi, defTrama, preparaTrama, probabilitaTrama, qualeFinale } from "./trame";
 import { proponiObiettivi } from "./obiettivi";
 import { hash, intero, limita, mescola, prob, rng, scegli, scegliPesato, type Rng } from "./rng";
 import { riempi } from "./testo";
@@ -42,11 +45,12 @@ function programmaDelGiorno(s: Stato): Programma {
   for (const c of s.compagni) {
     const r = rng(s.seme, s.giorno, "programma", c.id);
     const [a, b] = abitudini(c);
-    const posti = LUOGHI.filter((l) => l !== "casa");
+    const posti = LUOGHI.filter((l) => l !== "casa" && !chiuso(s, l));
+    const pesi = specialeOggi(s)?.pesi;
     const tappe: LuogoId[] = [];
     for (let i = 0; i < TAPPE; i++)
       tappe.push(scegliPesato(r, posti.filter((l) => l !== tappe[i - 1]), (l) =>
-        (l === a ? 22 : l === b ? 14 : 3) + (l === "scuola" && i === 0 ? 10 : 0) + (l === "piazza" && i === 3 ? 8 : 0)));
+        (l === a ? 22 : l === b ? 14 : 3) + (l === "scuola" && i === 0 ? 10 : 0) + (l === "piazza" && i === 3 ? 8 : 0) + (pesi?.[l] ?? 0)));
     p[c.id] = tappe;
   }
   return p;
@@ -57,6 +61,7 @@ function programmaDelGiorno(s: Stato): Programma {
 export function preparaMattina(s: Stato): void {
   s.fase = "mattina";
   s.giornata = null;
+  preparaTrama(s);
   s.obiettivi = proponiObiettivi(s, (c) => abitudini(c)[0]);
 }
 
@@ -228,9 +233,10 @@ function lavora(z: Scena, silenzioso = false): boolean {
   const { s, r } = z;
   const ok = prob(r, limita(52 + (s.io.carattere.diligente - 50) * 0.6 - (ha(s.io, "distratto") ? 6 : 0), 15, 92));
   if (!silenzioso) z.scrivi("supermercato", ok ? "riuscita" : "disastro", ok ? 4 : 6);
-  if (ok) z.monete(11 + intero(r, 0, 4) + Math.floor(s.io.carattere.diligente / 25), PERCHE.lavoro);
+  const paga = specialeOggi(s)?.paga ?? 1;
+  if (ok) z.monete((11 + intero(r, 0, 4) + Math.floor(s.io.carattere.diligente / 25)) * paga, PERCHE.lavoro);
   else {
-    z.monete(5, PERCHE.lavoroMale);
+    z.monete(5 * paga, PERCHE.lavoroMale);
     figuraccia(z, "supermercato");
   }
   senti(z, ok ? "riuscita" : "disastro");
@@ -259,7 +265,7 @@ function amicizia(z: Scena, luogo: LuogoId, c: Pelosetto, opz: { scritto?: Event
   const e = opz.scritto ?? z.scrivi(luogo, "amicizia", prima ? 6 : 4, { altro: c, prima });
   let d = prima ? 6 + aff * 0.25 : intero(r, 6, 10) + aff * 0.14;
   if (ha(io, "romantico") || ha(io, "leale")) d += 1.5;
-  d += opz.premio ?? 0;
+  d += (opz.premio ?? 0) + (specialeOggi(s)?.amicizia ?? 0);
   let perche: string = prima ? PERCHE.primoIncontro : PERCHE.incontro;
   if (e.azione === "regalare") {
     d += 4;
@@ -342,10 +348,13 @@ function scegliLuogo(z: Scena): LuogoId {
   const { s, g, slot, r } = z;
   const io = s.io;
   const c = io.carattere;
-  const liberi = LUOGHI.filter((l) => !g.tappe.includes(l));
+  // Il posto della puntata di oggi si tiene per ultimo.
+  const storia = capitoloOggi(s)?.cap.luogo;
+  const liberi = LUOGHI.filter((l) => !g.tappe.includes(l) && !chiuso(s, l) && l !== storia);
+  const pesi = specialeOggi(s)?.pesi;
   if (s.energia < 16 && liberi.includes("casa")) return "casa";
   return scegliPesato(r, liberi, (l) => {
-    let p = 8;
+    let p = 8 + (pesi?.[l] ?? 0);
     const a = ABILITA_DI[l];
     if (a) {
       const st = io.abilita[a];
@@ -434,7 +443,7 @@ function tappaLibera(z: Scena) {
 function tappaObiettivo(z: Scena) {
   const { s, g, r } = z;
   const o = g.obiettivo;
-  const def = OBIETTIVI.find((d) => d.id === o.id)!;
+  const def = OBIETTIVI.find((d) => d.id === o.id) ?? GIORNI_SPECIALI.find((d) => d.obiettivo.id === o.id)!.obiettivo;
   const altro = o.altro ? compagno(s, o.altro) : undefined;
   const io = s.io;
   g.tappe.push(o.luogo);
@@ -518,6 +527,60 @@ const AZIONE_DI: Record<Abilita, Evento["azione"]> = {
   studio: "studiare", cucina: "cucinare", costruzione: "costruire", orto: "piantare", musica: "suonare", sport: "correre",
 };
 
+// ───────────────────────── Giorni speciali e storie
+
+/** L'episodio che può capitare solo in un giorno come questo. */
+function eventoSpeciale(z: Scena, luogo: LuogoId) {
+  const sp = specialeOggi(z.s);
+  if (!sp) return;
+  const [testo, dice, azione, espressione, monete] = scegli(z.r, sp.eventi);
+  if (monete) z.monete(monete, PERCHE.moneta);
+  z.evento({ luogo, tipo: "sorpresa", testo, dice, azione, espressione, altri: [], importanza: 9 + z.r() });
+  senti(z, "sorpresa");
+}
+
+/** L'ultima tappa del giorno: la scelta del mattino arriva al dunque. */
+function tappaStoria(z: Scena) {
+  const { s, g, r } = z;
+  const { def, cap, altro } = capitoloOggi(s)!;
+  const t = s.trama!;
+  g.tappe.push(cap.luogo);
+  s.energia = limita(s.energia - 10, 0, 100);
+  // Se nessuno gli ha detto cosa fare, decide da solo.
+  const scelta = t.scelta ?? intero(r, 0, 1);
+  const c = cap.scelte[scelta]!;
+  const ok = prob(r, limita(probabilitaTrama(s.io, c.conta) + s.umore.valore / 15, 20, 92));
+  const v = { nome: s.io.nome, altro: altro.nome };
+  const perche = riempi(PERCHE.storia, { storia: def.titolo });
+  const altri = cap.con ? [altro.id] : [];
+  const [testo, dice, azione, espressione] = ok ? c.si : c.no;
+  const tipo: TipoEvento = !ok ? "disastro" : cap.con ? "amicizia" : "riuscita";
+  const e = z.evento({ luogo: cap.luogo, tipo, testo: riempi(testo, v), dice: riempi(dice, v), azione, espressione, altri, importanza: 13, storia: true });
+  if (cap.con) {
+    z.contatto(altro.id);
+    z.relazione(altro.id, ok ? 4 : 1, perche, e.testo);
+  }
+  if (ok) t.somma += scelta === 0 ? 1 : -1;
+  z.monete(ok ? 8 : 5, perche);
+  senti(z, ok ? "riuscita" : "disastro");
+  g.storia = { id: def.id, altro: altro.id, parte: t.parte, scelta, riuscita: ok, testo: e.testo };
+  t.parte++;
+  if (t.parte <= 2) return;
+  const n = qualeFinale(t.somma), f = def.finali[n];
+  const fine = z.evento({ luogo: cap.luogo, tipo: "sorpresa", testo: riempi(f.testo, v), dice: riempi(f.dice, v), azione: f.azione, espressione: "orgoglioso", altri: f.relazione >= 10 ? [altro.id] : [], importanza: 16, storia: true });
+  z.contatto(altro.id);
+  z.relazione(altro.id, f.relazione, perche, fine.testo);
+  z.monete(f.monete, perche);
+  z.fama(f.fama, perche);
+  z.umore(20);
+  const chiave = `${def.id}-${n}`;
+  g.storia.finale = n;
+  g.storia.nuovo = !s.finali.includes(chiave);
+  // L'ultimo dell'elenco è il soprannome attuale.
+  s.finali = [...s.finali.filter((x) => x !== chiave), chiave];
+  s.trameFatte.push({ id: def.id, giorno: s.giorno });
+}
+
 // ───────────────────────── Momento educativo
 
 const combacia = (s: Stato, m: MomentoDef, e: Evento) =>
@@ -600,7 +663,14 @@ export function rispondi(s: Stato, indice: number): void {
   if (x.energia) s.energia = limita(s.energia + x.energia, 0, 100);
   m.scelta = indice;
   m.esito = x.reazione;
-  for (let i = g.tappe.length; i < TAPPE; i++) tappaLibera(new Scena(s, g, i, rng(s.seme, s.giorno, "tappa", i)));
+  const storia = capitoloOggi(s);
+  const dopo = g.tappe.length;
+  for (let i = dopo; i < TAPPE; i++) {
+    const z2 = new Scena(s, g, i, rng(s.seme, s.giorno, "tappa", i));
+    if (storia && i === TAPPE - 1) tappaStoria(z2);
+    else tappaLibera(z2);
+    if (i === dopo) eventoSpeciale(z2, g.tappe[i]!);
+  }
   chiudiGiornata(s, g);
 }
 
@@ -637,7 +707,8 @@ function chiudiGiornata(s: Stato, g: Giornata) {
   s.ricordi.unshift({
     giorno: s.giorno, seme: hash(s.seme, s.giorno, "video"), eventi: structuredClone(g.eventi),
     attori: [{ id: s.io.id, nome: s.io.nome, dna: s.io.dna }, ...attori],
-    indossa: [...s.indossa], casa: s.casa.livello, fase: faseCrescita(s.giorno), tema: g.obiettivo.testo,
+    indossa: [...s.indossa], casa: s.casa.livello, fase: faseCrescita(s.giorno), tema: g.obiettivo.testo, speciale: specialeOggi(s)?.id,
+    puntata: g.storia && (g.storia.finale !== undefined ? defTrama(g.storia.id).finali[g.storia.finale]!.titolo : defTrama(g.storia.id).titolo),
   });
   s.fase = "sera";
 }
