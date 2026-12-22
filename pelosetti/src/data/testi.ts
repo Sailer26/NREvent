@@ -145,6 +145,7 @@ export const PERCHE = {
 };
 
 export const UMORE_INIZIALE = "È appena nato: tutto è nuovo";
+export const UMORE_MISTO = "Una giornata con alti e bassi";
 export const UMORE_CALMO = "Una notte di sonno ha rimesso tutto a posto";
 
 /** Descrizione a parole del rapporto con chi hai davanti. */

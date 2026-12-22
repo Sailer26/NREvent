@@ -1,7 +1,7 @@
 import { EVENTI, SPECIALI, type TestoEvento } from "../data/eventi";
 import { MOMENTI, type MomentoDef } from "../data/momenti";
 import { OBIETTIVI } from "../data/obiettivi";
-import { A_LUOGO, NOMI_OPERE, NOME_ABILITA, PERCHE, UMORE_CALMO } from "../data/testi";
+import { A_LUOGO, NOMI_OPERE, NOME_ABILITA, PERCHE, UMORE_CALMO, UMORE_MISTO } from "../data/testi";
 import { ABILITA_DI, impara, probabilitaRiuscita } from "./abilita";
 import { spostaAsse } from "./carattere";
 import { affinita, amici, cambiaRelazione, raffredda } from "./relazioni";
@@ -628,7 +628,7 @@ function chiudiGiornata(s: Stato, g: Giornata) {
   const coerente = v >= 15 ? ["felice", "orgoglioso"] : v <= -15 ? ["triste", "arrabbiato", "spaventato", "imbarazzato"] : null;
   const e = coerente ? (g.eventi.filter((x) => coerente.includes(x.espressione)).sort((a, b) => b.importanza - a.importanza)[0] ?? forte) : forte;
   const tipo = s.energia < 14 ? "assonnato" : coerente ? (coerente.includes(e.espressione) ? e.espressione : v > 0 ? "felice" : "triste") : "neutro";
-  s.umore = { tipo, valore: v, giorni: Math.abs(v) > 40 ? 2 : 1, perche: e.testo };
+  s.umore = { tipo, valore: v, giorni: Math.abs(v) > 40 ? 2 : 1, perche: coerente ? e.testo : UMORE_MISTO };
 
   const attori = [...new Set(g.eventi.flatMap((x) => x.altri))].map((id) => {
     const c = compagno(s, id);

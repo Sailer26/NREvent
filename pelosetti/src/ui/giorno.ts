@@ -1,0 +1,125 @@
+import { T } from "../data/interfaccia";
+import { AGGETTIVI, ART_CASA, A_LUOGO, NOME_ABILITA, NOME_FASE, NOME_UMORE, PENSIERI } from "../data/testi";
+import { ABILITA_DI } from "../sim/abilita";
+import { prossimaCasa } from "../sim/economia";
+import { faseCrescita } from "../sim/giornata";
+import { hash } from "../sim/rng";
+import { riempi } from "../sim/testo";
+import type { Asse, Cambiamento, Stato } from "../sim/tipi";
+import type { App } from "./app";
+import { bottone, h, icona, numero, segno } from "./dom";
+import { ritratto } from "./tele";
+import { suona } from "./suoni";
+
+const maiuscola = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+const faccia = (s: Stato, lato: number, e = s.umore.tipo) => ritratto(s.io.dna, lato, { espressione: e, fase: faseCrescita(s.giorno), indossa: s.indossa });
+
+export function metroEnergia(v: number): HTMLElement {
+  return h("div", { class: "fila" }, h("span", null, T.mattina.energia),
+    h("div", { class: "metro cresce", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(v), "aria-label": T.mattina.energia }, h("i", { style: `width:${v}%` })),
+    h("span", { class: "valore" }, String(Math.round(v))));
+}
+
+export function pannelloMattina(app: App): HTMLElement {
+  const s = app.stato;
+  const frasi = PENSIERI[s.umore.tipo];
+  const fase = faseCrescita(s.giorno);
+  const cresciuto = s.giorno > 1 && fase > faseCrescita(s.giorno - 1);
+  return h("div", { class: "contenuto", style: "display:grid;gap:14px" },
+    h("div", { class: "fila" }, faccia(s, 84),
+      h("div", { class: "cresce fumo" }, h("h2", null, riempi(T.mattina.titolo, { nome: s.io.nome })), h("p", null, `«${frasi[hash(s.seme, s.giorno) % frasi.length]}»`))),
+    cresciuto && h("p", { class: "suggerimento" }, riempi(T.mattina.cresciuto, { fase: NOME_FASE[fase] })),
+    h("div", { style: "display:grid;gap:4px" },
+      h("p", null, h("b", null, riempi(T.mattina.umore, { umore: NOME_UMORE[s.umore.tipo] })), h("span", { class: "tenue" }, ` · ${s.umore.perche}`)),
+      metroEnergia(s.energia)),
+    app.suggerimento(0), s.monete >= 60 && s.casa.livello === 0 && app.suggerimento(4),
+    h("h3", null, T.mattina.scegli),
+    h("div", { class: "scelte" }, s.obiettivi.map((o, i) => {
+      const ab = ABILITA_DI[o.luogo];
+      return h("button", { type: "button", class: "scelta", "data-id": `obiettivo-${i}`, onclick: () => { suona("si"); app.obiettivo(i); } },
+        h("span", { class: "t" }, o.testo), h("span", { class: "tenue" }, o.motivo),
+        h("span", { class: "dove" }, h("span", null, maiuscola(A_LUOGO[o.luogo]) + (ab ? ` · ${NOME_ABILITA[ab]}` : "")), h("span", null, riempi(T.mattina.premio, { n: o.premio + 1 }))));
+    })));
+}
+
+export function pannelloMomento(app: App): HTMLElement {
+  const s = app.stato, g = s.giornata!, m = g.momento!;
+  const e = g.eventi.find((x) => x.id === m.eventoId)!;
+  const altro = e.altri[0] ? s.compagni.find((c) => c.id === e.altri[0]) : undefined;
+  return h("div", { style: "display:grid;gap:14px" },
+    h("div", { class: "fila" }, faccia(app.noto, 84, e.espressione), altro && ritratto(altro.dna, 60, { espressione: e.tipo === "litigio" ? "arrabbiato" : "felice", specchio: true }),
+      h("p", { class: "cresce fumo" }, e.testo)),
+    h("h2", null, m.domanda),
+    app.suggerimento(2),
+    h("div", { class: "scelte" }, m.risposte.map((r, i) =>
+      h("button", { type: "button", class: "scelta", "data-id": `risposta-${i}`, onclick: () => { suona("tocco"); app.risposta(i); } }, h("span", { class: "t" }, r.testo)))));
+}
+
+export function pannelloEsito(app: App): HTMLElement {
+  const s = app.stato, g = s.giornata!, m = g.momento!;
+  const r = m.risposte[m.scelta!]!;
+  const perche = g.cambiamenti.filter((c) => c.slot === g.tappaMomento && c.perche.includes(`«${r.testo}»`));
+  return h("div", { style: "display:grid;gap:14px" },
+    h("p", { class: "tenue" }, T.momento.dopo),
+    h("div", { class: "fila" }, faccia(app.noto, 84, r.umore >= 0 ? "felice" : "imbarazzato"), h("h3", { class: "cresce fumo" }, m.esito)),
+    h("ul", { class: "elenco fitto scheda" }, perche.map((c) => rigaCambio(s, c, false))),
+    bottone(T.avanti, () => app.riprendi(), { tipo: "forte largo", id: "continua" }));
+}
+
+/** "Più gentile", "Studio: livello 3", "Bruscolo +9"… */
+export function nomeCambio(s: Stato, c: Cambiamento): string {
+  switch (c.tipo) {
+    case "carattere": return maiuscola(riempi(T.sera.piu, { agg: AGGETTIVI[c.chi as Asse][c.a > c.da ? 1 : 0] }));
+    case "abilita": return riempi(T.sera.livello, { abilita: NOME_ABILITA[c.chi as keyof typeof NOME_ABILITA], n: c.a });
+    case "relazione": return s.compagni.find((x) => x.id === c.chi)?.nome ?? T.amici.visitatore;
+    case "monete": return T.sera.monete;
+    case "reputazione": return T.sera.reputazione;
+    case "opera": return `«${c.perche}»`;
+    default: return T.sera.casa;
+  }
+}
+function rigaCambio(s: Stato, c: Cambiamento, spiega = true): HTMLElement {
+  const d = Math.round((c.a - c.da) * 10) / 10;
+  return h("li", { class: "cambio" },
+    h("div", null, nomeCambio(s, c), spiega && c.tipo !== "opera" && h("span", { class: "tenue" }, c.perche)),
+    c.tipo === "opera" || c.tipo === "casa" || c.tipo === "abilita" ? icona("stella") : h("span", { class: `valore ${d > 0 ? "su" : "giu"}` }, c.tipo === "carattere" ? `${numero(c.da)} → ${numero(c.a)}` : segno(d)));
+}
+
+/** Unisce i cambiamenti con lo stesso soggetto e lo stesso motivo. */
+function riassumi(l: Cambiamento[]): Cambiamento[] {
+  const out: Cambiamento[] = [];
+  for (const c of l) {
+    const u = out.find((x) => x.tipo === c.tipo && x.chi === c.chi && (c.tipo === "carattere" || c.tipo === "abilita" || x.perche === c.perche));
+    if (!u) out.push({ ...c });
+    else if (c.tipo === "carattere" || c.tipo === "abilita") {
+      u.a = c.a;
+      if (!u.perche.includes(c.perche)) u.perche += `. ${c.perche}`;
+    } else u.a += c.a - c.da;
+  }
+  return out.filter((c) => c.a !== c.da);
+}
+
+export function pannelloSera(app: App): HTMLElement {
+  const s = app.stato, g = s.giornata!;
+  const tutti = riassumi(g.cambiamenti);
+  const gruppo = (titolo: string, tipi: Cambiamento["tipo"][], totale = false) => {
+    const l = tutti.filter((c) => tipi.includes(c.tipo));
+    if (!l.length) return null;
+    const t = Math.round(l.reduce((a, c) => a + c.a - c.da, 0) * 10) / 10;
+    return h("section", { class: "scheda" },
+      h("div", { class: "fila" }, h("h3", { class: "cresce" }, titolo), totale && h("span", { class: `valore ${t >= 0 ? "su" : "giu"}` }, segno(t))),
+      h("ul", { class: "elenco fitto" }, l.map((c) => (totale ? h("li", { class: "cambio" }, h("div", null, c.perche), h("span", { class: `valore ${c.a > c.da ? "su" : "giu"}` }, segno(Math.round((c.a - c.da) * 10) / 10))) : rigaCambio(s, c)))));
+  };
+  const casa = prossimaCasa(s);
+  return h("div", { style: "display:grid;gap:14px" },
+    h("div", { class: "fila" }, faccia(s, 72),
+      h("div", { class: "cresce" }, h("h2", null, riempi(T.sera.titolo, { n: s.giorno })),
+        h("p", null, h("b", { class: g.riuscito ? "su" : "" }, g.riuscito ? T.sera.riuscito : T.sera.fallito), h("br"), h("span", { class: "tenue" }, g.obiettivo.testo)))),
+    app.suggerimento(3),
+    casa && !casa.manca && h("div", { class: "suggerimento" }, h("p", null, riempi(T.sera.casaPronta, { casa: ART_CASA[casa.livello] })), bottone(T.sera.vaiCasa, () => app.vai("casa"), { tipo: "piccolo" })),
+    h("h3", null, T.sera.cambiamenti),
+    gruppo(T.sera.carattere, ["carattere"]), gruppo(T.sera.abilita, ["abilita", "opera"]), gruppo(T.sera.amicizie, ["relazione"]),
+    gruppo(T.sera.monete, ["monete"], true), gruppo(T.sera.reputazione, ["reputazione"], true), gruppo(T.sera.casa, ["casa"]),
+    h("p", { class: "tenue" }, `${riempi(T.mattina.umore, { umore: NOME_UMORE[s.umore.tipo] })}. ${s.umore.perche}`),
+    bottone(riempi(T.sera.buonanotte, { nome: s.io.nome }), () => { suona("sera"); app.domani(); }, { tipo: "forte largo", icona: "luna", id: "domani" }));
+}

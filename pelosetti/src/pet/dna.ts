@@ -130,3 +130,23 @@ export function dnaDiverso(seme: number, altri: DNA[], soglia: number): DNA {
 }
 
 export const ordineCasuale = (seme: number, n: number) => mescola(rng("ordine", seme), Array.from({ length: n }, (_, i) => i));
+
+/** Ricostruisce un DNA da dati non fidati. Restituisce null se qualcosa non torna. */
+export function validaDNA(x: unknown): DNA | null {
+  if (typeof x !== "object" || !x) return null;
+  const d = x as Record<string, unknown>;
+  const num = (v: unknown, a: number, b: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= a && v <= b;
+  const uno = <T extends string>(v: unknown, l: readonly T[]): v is T => l.includes(v as T);
+  const hex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/.test(v);
+  const o = d.occhi as Record<string, unknown> | undefined;
+  const c = d.colori;
+  if (d.v !== 1 || !num(d.seme, 0, 4294967295) || !Number.isInteger(d.seme) || !uno(d.forma, FORME) || !num(d.larghezza, 0.8, 1.25) || !num(d.altezza, 0.8, 1.25) ||
+    !num(d.pelo, 0, 1) || !uno(d.motivo, MOTIVI) || !uno(d.orecchie, ORECCHIE) || !uno(d.testa, TESTE) || !uno(d.coda, CODE) || !uno(d.bocca, BOCCHE) ||
+    !Array.isArray(c) || c.length !== 3 || !c.every(hex) || typeof o !== "object" || !o || ![1, 2, 3].includes(o.numero as number) ||
+    !num(o.misura, 0.7, 1.4) || !num(o.distanza, 0.7, 1.4) || !hex(o.colore)) return null;
+  return {
+    v: 1, seme: d.seme, forma: d.forma, larghezza: d.larghezza, altezza: d.altezza, colori: [c[0], c[1], c[2]], pelo: d.pelo, motivo: d.motivo,
+    orecchie: d.orecchie, testa: d.testa, coda: d.coda, bocca: d.bocca,
+    occhi: { numero: o.numero as 1 | 2 | 3, misura: o.misura, distanza: o.distanza, colore: o.colore },
+  };
+}

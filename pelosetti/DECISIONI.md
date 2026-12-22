@@ -25,3 +25,12 @@ Scelte prese durante lo sviluppo, dalla più generale alla più minuta.
 - Da adulto alcuni dettagli (corna, orecchie) sono un po' più grandi, ma forma, colori e motivo non cambiano mai.
 - Sotto un cappello il dettaglio sulla testa sparisce: insieme si sovrapponevano male.
 - `?galleria` mostra 60 pelosetti, espressioni, crescita, pose e vestiti; `?galleria&da=500` ne mostra altri.
+
+## Giornata e interfaccia
+- La città è una funzione del tempo: `creaOrario()` dice dove sono tutti in ogni istante. Per salvare a metà giornata basta il numero di secondi.
+- Mentre il pelosetto è in giro i pannelli mostrano la situazione del mattino: altrimenti si scoprirebbe la sera in anticipo. Le monete in alto salgono man mano.
+- Sul telefono un pannello aperto copre la città, quindi la giornata aspetta. Su desktop continua.
+- "Vai alla sera" prima del momento educativo diventa "Vai al momento": la domanda non si può saltare.
+- Le risposte sono in ordine casuale, così non si sceglie a memoria per posizione.
+- Caratteri: Grandstander e Nunito (licenza OFL), inclusi nel gioco e mai scaricati da internet durante la partita.
+- `?seme=123` rende ripetibile una partita nuova: serve alle prove.

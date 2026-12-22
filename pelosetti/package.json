@@ -17,6 +17,8 @@
     "pixi.js": "^8.24.0"
   },
   "devDependencies": {
+    "@fontsource-variable/grandstander": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
