@@ -141,6 +141,9 @@ export const PERCHE = {
   casa: "Nuova casa: {casa}",
   acquisto: "Acquisto: {cosa}",
   esperienza: "Esperienza {luogo}",
+  visita: "Una visita a casa di {altro}",
+  ospite: "È venuto a trovarlo",
+  portaChiusa: "{altro} ha trovato la porta chiusa in faccia",
   storia: "La storia: {storia}",
   buonGesto: "Un buon gesto notato in città",
 };

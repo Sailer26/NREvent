@@ -1,13 +1,16 @@
-import { creaOrario, type Orario } from "../city/orario";
-import type { Vista } from "../city/vista";
+import { CASA_MIA, creaOrario, type Orario } from "../city/orario";
+import { inquilini, sistemaTappe, vaiVerso } from "../city/libero";
+import { PORTE, posti, type Punto } from "../city/mappa";
+import type { Tocco, Vista } from "../city/vista";
 import { T } from "../data/interfaccia";
 import { A_LUOGO, NOME_UMORE } from "../data/testi";
 import { apri, Archivio, SalvataggioNonValido, type Salvataggio } from "../save/salvataggio";
-import { faseCrescita, giornoDopo, rispondi, scegliObiettivo } from "../sim/giornata";
+import { eLibera, faiQui, faseCrescita, finisciLibera, giornoDopo, incontraQui, iniziaLibera, rispondiPorta, rispondi, scegliObiettivo } from "../sim/giornata";
 import { VERSIONE } from "../sim/partita";
 import { capitoloOggi, scegliTrama } from "../sim/trame";
 import { riempi } from "../sim/testo";
-import type { Stato } from "../sim/tipi";
+import type { LuogoId, Stato } from "../sim/tipi";
+import { chiaveLibera, comandiLibera, pannelloMete, pannelloVisita } from "./libera";
 import { bottone, bottoneIcona, h, icona, svuota, type Icona } from "./dom";
 import { pannelloMattina, pannelloMomento, pannelloEsito, pannelloSera } from "./giorno";
 import { mostraNascita } from "./nascita";
@@ -22,7 +25,7 @@ import { pannelloImpostazioni } from "./impostazioni";
 import { ritratto } from "./tele";
 
 export type Scheda = "citta" | "pelosetto" | "amici" | "casa" | "video";
-type Extra = { tipo: "luogo"; id: string } | { tipo: "compagno"; id: string } | { tipo: "impostazioni" } | null;
+type Extra = { tipo: "luogo"; id: string } | { tipo: "compagno"; id: string } | { tipo: "impostazioni" } | { tipo: "mete" } | { tipo: "visita"; id: string } | null;
 
 const SCHEDE: { id: Scheda; icona: Icona; vista?: (a: App) => HTMLElement }[] = [
   { id: "citta", icona: "citta" },
@@ -43,6 +46,10 @@ export class App {
   velocita = 1;
   /** Il risultato della risposta, mostrato prima di riprendere. */
   esito = false;
+  /** L'ultima visita, finché non esce: chi c'era e com'è andata. */
+  visitaFatta: { id: string; testo: string; dentro: string[] } | null = null;
+  /** Casetta a cui sta andando: all'arrivo si apre la porta. */
+  private versoPorta: number | null = null;
   private ultimo = 0;
   private salvato = 0;
   private el!: Record<"citta" | "barra" | "nav" | "pannello" | "contenuto" | "comandi" | "lato" | "cronaca", HTMLElement>;
@@ -69,6 +76,13 @@ export class App {
   }
   get alMomento(): boolean {
     return this.stato.fase === "momento" && this.tempo >= this.orario.momento;
+  }
+  get faseMia() {
+    return faseCrescita(this.stato.giorno);
+  }
+  /** Sta succedendo qualcosa: finché dura non lo si può spostare. */
+  get impegnato(): boolean {
+    return this.esito || this.tempo < (this.orario.fineTappa.at(-1) ?? 0);
   }
   get largo() {
     return innerWidth >= 900;
@@ -138,7 +152,7 @@ export class App {
       bottoneIcona(T.corsa.meno, "meno", () => this.vista?.zoom(1 / 1.3)));
     this.orario = creaOrario(this.statoScena(), this.stato.giornata);
     this.vista = await this.creaVista(citta);
-    this.vista.onTocca = (c) => this.apriExtra(c);
+    this.vista.onTocca = (c) => this.tocco(c);
     this.vista.trova(true);
     this.disegna(true);
   }
@@ -167,6 +181,7 @@ export class App {
   // ───── Navigazione
 
   vai(s: Scheda) {
+    this.visitaFatta = null;
     this.extra = null;
     this.scheda = s;
     this.disegna(true);
@@ -177,6 +192,80 @@ export class App {
   }
 
   // ───── Azioni sul giorno
+
+  /** Un tocco sulla città: di solito apre una scheda, nella giornata libera è una destinazione. */
+  private tocco(c: Tocco) {
+    if (this.stato.fase === "libera") {
+      if (c.tipo === "compagno" && c.id === "io") return this.apriExtra(c);
+      return this.cammina(c);
+    }
+    if (c.tipo === "punto") return;
+    if (c.tipo !== "casetta") return this.apriExtra(c);
+    const chi = inquilini(this.stato, c.n)[0];
+    if (chi) this.apriExtra({ tipo: "visita", id: chi.id });
+  }
+  libera() {
+    const s = this.salva!;
+    s.prima = structuredClone({ ...s.stato, ricordi: [] });
+    iniziaLibera(s.stato, CASA_MIA);
+    s.tempo = 0;
+    this.visitaFatta = null;
+    this.tutorial(0);
+    this.tutorial(1);
+    this.rifaiOrario();
+    this.vista?.trova();
+  }
+  private rifaiOrario() {
+    this.orario = creaOrario(this.statoScena(), this.stato.giornata);
+    this.registra();
+    this.disegna(true);
+  }
+  cammina(c: Tocco) {
+    if (this.stato.fase !== "libera" || this.impegnato) return;
+    let p: Punto;
+    if (c.tipo === "punto") p = [c.x, c.y];
+    else if (c.tipo === "luogo") p = posti(c.id as LuogoId)[0]!;
+    else if (c.tipo === "casetta") p = PORTE[c.n]!;
+    else {
+      const f = this.orario.figura(c.id, this.tempo);
+      p = [f.x + 0.9, f.y + 0.3];
+    }
+    this.versoPorta = c.tipo === "casetta" ? c.n : null;
+    this.extra = null;
+    this.scheda = "citta";
+    vaiVerso(this.stato.giornata!, this.orario, this.tempo, p);
+    this.vista?.meta(this.stato.giornata!.libera!.mosse[0]!.a);
+    this.vista?.trova();
+    suona("tocco");
+    this.rifaiOrario();
+  }
+  agisci(c: { tipo: "luogo"; luogo: LuogoId } | { tipo: "compagno"; id: string }) {
+    if (this.impegnato) return;
+    if (c.tipo === "luogo") faiQui(this.stato, c.luogo);
+    else incontraQui(this.stato, c.id);
+    sistemaTappe(this.stato, this.tempo);
+    this.vista?.trova();
+    this.rifaiOrario();
+  }
+  dopoVisita(id: string, testo: string, dentro: string[]) {
+    this.visitaFatta = { id, testo, dentro };
+    if (this.stato.giornata!.libera && !this.stato.giornata!.libera.fine) sistemaTappe(this.stato, this.tempo);
+    this.rifaiOrario();
+  }
+  torna() {
+    if (this.impegnato) return;
+    finisciLibera(this.stato);
+    sistemaTappe(this.stato, this.tempo);
+    this.vista?.meta(null);
+    this.vista?.trova();
+    this.rifaiOrario();
+  }
+  apriPorta(si: boolean) {
+    const id = this.stato.casa.suona;
+    rispondiPorta(this.stato, si);
+    this.cambiato();
+    if (si) this.avviso(riempi(T.porta.entrato, { nome: this.stato.compagni.find((c) => c.id === id)!.nome }));
+  }
 
   bivio(i: number) {
     scegliTrama(this.stato, i);
@@ -199,6 +288,7 @@ export class App {
     const s = this.salva!;
     s.tempo = this.orario.momento;
     rispondi(s.stato, i);
+    if (eLibera(s.stato) && s.stato.giornata!.libera!.fine) sistemaTappe(s.stato, s.tempo);
     this.orario = creaOrario(this.statoScena(), s.stato.giornata);
     this.esito = true;
     this.tutorial(2);
@@ -219,6 +309,8 @@ export class App {
   domani() {
     const s = this.salva!;
     giornoDopo(s.stato);
+    this.visitaFatta = null;
+    this.vista?.meta(null);
     guardaGiorno(null);
     s.prima = null;
     s.tempo = 0;
@@ -259,15 +351,22 @@ export class App {
     if (this.salva && this.vista) {
       // Sul telefono un pannello aperto copre la città: la giornata aspetta.
       const coperto = !this.largo && (this.scheda !== "citta" || !!this.extra);
-      const corre = this.inGiro && !this.alMomento && !this.esito && !this.pausa && !coperto && !document.hidden;
+      const corre = this.inGiro && !this.alMomento && !this.esito && !this.pausa && !coperto && this.extra?.tipo !== "visita" && !document.hidden;
       if (corre) {
-        const limite = this.stato.fase === "momento" ? this.orario.momento : this.orario.durata;
+        const limite = this.stato.fase === "libera" ? Infinity : this.stato.fase === "momento" ? this.orario.momento : this.orario.durata;
         this.salva.tempo = Math.min(limite, this.tempo + dt * this.velocita);
         if (this.salva.tempo >= limite) {
           this.scheda = "citta";
           this.extra = null;
           this.registra();
         } else if (ora - this.salvato > 3000) this.registra();
+      }
+      if (this.stato.fase === "libera" && this.orario.figura("io", this.tempo).passo === null) {
+        this.vista.meta(null);
+        const n = this.versoPorta;
+        this.versoPorta = null;
+        const chi = n === null || this.impegnato ? [] : inquilini(this.stato, n);
+        if (chi.length === 1) this.apriExtra({ tipo: "visita", id: chi[0]!.id });
       }
       const id = this.inGiro ? this.orario.scena(this.tempo)?.evento.id ?? "" : "";
       if (id && id !== this.suonato && !this.pausa) suona("evento");
@@ -292,7 +391,7 @@ export class App {
     const scena = this.inGiro ? this.orario.scena(this.tempo) : undefined;
     const viste = this.inGiro ? this.orario.scene.filter((x) => this.tempo >= x.t0).length : -1;
     const monete = this.moneteViste();
-    const chiave = [s.giorno, s.fase, this.inGiro, this.alMomento, this.esito, this.scheda, JSON.stringify(this.extra), this.pausa, this.velocita, scena?.evento.id, viste, monete, this.largo, s.tutorial, this.orario.fineTappa.filter((t) => this.tempo >= t).length].join("|");
+    const chiave = [s.giorno, s.fase, this.inGiro, this.alMomento, this.esito, this.scheda, JSON.stringify(this.extra), this.pausa, this.velocita, scena?.evento.id, viste, monete, this.largo, s.tutorial, this.orario.fineTappa.filter((t) => this.tempo >= t).length, chiaveLibera(this)].join("|");
     if (forza || chiave !== this.chiave) {
       this.chiave = chiave;
       this.disegnaBarra(monete);
@@ -338,7 +437,7 @@ export class App {
     if (this.extra) {
       const e = this.extra;
       nome = `extra-${JSON.stringify(e)}`;
-      c = e.tipo === "impostazioni" ? pannelloImpostazioni(this) : e.tipo === "luogo" ? pannelloLuogo(this, e.id) : e.id === "io" ? pannelloPelosetto(this) : pannelloCompagno(this, e.id);
+      c = e.tipo === "impostazioni" ? pannelloImpostazioni(this) : e.tipo === "mete" ? pannelloMete(this) : e.tipo === "visita" ? pannelloVisita(this, e.id) : e.tipo === "luogo" ? pannelloLuogo(this, e.id) : e.id === "io" ? pannelloPelosetto(this) : pannelloCompagno(this, e.id);
       alto = e.tipo !== "luogo";
     } else if (this.scheda !== "citta") {
       nome = this.scheda;
@@ -368,6 +467,12 @@ export class App {
     const { comandi } = this.el;
     const g = this.stato.giornata;
     if (!this.inGiro || this.alMomento || this.esito || !g || (!this.largo && (this.scheda !== "citta" || this.extra))) return svuota(comandi);
+    if (this.stato.fase === "libera") {
+      const f = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.id : null;
+      svuota(comandi, comandiLibera(this));
+      if (f) comandi.querySelector<HTMLElement>(`[data-id="${f}"]`)?.focus();
+      return;
+    }
     const sc = this.orario.scena(this.tempo);
     const tappa = this.orario.fineTappa.filter((t) => this.tempo >= t).length;
     const luogo = g.tappe[tappa];
@@ -396,7 +501,7 @@ export class App {
     const viste = this.orario.scene.filter((x) => this.tempo >= x.t0).reverse();
     svuota(this.el.cronaca, h("div", { style: "display:grid;gap:14px" },
       h("h2", null, riempi(T.corsa.cronaca, { nome: this.stato.io.nome })),
-      viste.length ? h("ul", { class: "elenco" }, viste.map((x) => h("li", { class: "scheda", style: "gap:4px" }, h("span", { class: "tenue" }, A_LUOGO[x.evento.luogo][0]!.toUpperCase() + A_LUOGO[x.evento.luogo].slice(1)), x.evento.testo))) : h("p", { class: "tenue" }, T.corsa.cronacaVuota)));
+      viste.length ? h("ul", { class: "elenco" }, viste.map((x) => h("li", { class: "scheda", style: "gap:4px" }, h("span", { class: "tenue" }, x.evento.visita ? riempi(T.libera.casa, { nome: this.stato.compagni.find((c) => c.id === x.evento.visita!.id)?.nome ?? "" }) : A_LUOGO[x.evento.luogo][0]!.toUpperCase() + A_LUOGO[x.evento.luogo].slice(1)), x.evento.testo))) : h("p", { class: "tenue" }, T.corsa.cronacaVuota)));
   }
 
   suggerimento(n: number): HTMLElement | null {

@@ -101,6 +101,8 @@ export interface Evento {
   obiettivo?: boolean;
   /** Fa parte della storia a puntate. */
   storia?: boolean;
+  /** Successo in casa di un compagno: il suo id e la casetta. */
+  visita?: { id: string; casetta: number };
 }
 
 export type Prova =
@@ -157,6 +159,16 @@ export interface Giornata {
   /** Indice della tappa dopo la quale arriva il momento educativo. */
   tappaMomento: number;
   cambiamenti: Cambiamento[];
+  /** Giornata libera: il giocatore lo guida per la città. */
+  libera?: {
+    /** Ultimi spostamenti: partenza, arrivo e secondo d'inizio. */
+    mosse: { da: [number, number]; a: [number, number]; t0: number }[];
+    /** Secondo in cui comincia il racconto di ogni tappa. */
+    inizi: number[];
+    /** Ha scelto di tornare a casa. */
+    fine: boolean;
+    rientro: number | null;
+  };
   /** Cosa è successo oggi nella storia a puntate. */
   storia?: { id: string; altro: string; parte: number; scelta: number; riuscita: boolean; testo: string; finale?: number; nuovo?: boolean };
 }
@@ -170,7 +182,7 @@ export interface Trama {
   scelta: number | null;
 }
 
-export type Fase = "mattina" | "momento" | "sera";
+export type Fase = "mattina" | "libera" | "momento" | "sera";
 
 export interface Attore {
   id: string;
@@ -221,7 +233,16 @@ export interface Stato {
   energia: number;
   monete: number;
   reputazione: number;
-  casa: { livello: number; arredi: Arredo[]; magazzino: string[]; prossimoUid: number };
+  casa: {
+    livello: number; arredi: Arredo[]; magazzino: string[]; prossimoUid: number;
+    porta: "aperta" | "campanello" | "chiusa";
+    /** Chi è a casa mia stasera. */
+    ospiti: string[];
+    /** Chi sta suonando e aspetta una risposta. */
+    suona: string | null;
+  };
+  /** Ultima volta che ha suonato a ogni compagno. */
+  visite: Record<string, { giorno: number; risposta: "entra" | "rifiuta" | "chiusa"; fatta: boolean }>;
   guardaroba: string[];
   indossa: string[];
   compagni: Pelosetto[];

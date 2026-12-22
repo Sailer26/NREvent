@@ -18,6 +18,8 @@ export interface Mobile {
   d: number;
   /** I tappeti stanno sotto agli altri oggetti. */
   piatto?: boolean;
+  /** Ci si può camminare sopra. Tutto il resto fa da barriera. */
+  passa?: boolean;
   /** Livello minimo di casa. */
   casa: number;
 }
@@ -40,11 +42,11 @@ export const VESTITI: Vestito[] = [
 ];
 
 export const MOBILI: Mobile[] = [
-  { id: "cuscino", nome: "Cuscinone", prezzo: 12, w: 1, d: 1, casa: 0 },
+  { id: "cuscino", nome: "Cuscinone", prezzo: 12, w: 1, d: 1, passa: true, casa: 0 },
   { id: "ciotola", nome: "Ciotola", prezzo: 8, w: 1, d: 1, casa: 0 },
   { id: "tappeto", nome: "Tappeto tondo", prezzo: 18, w: 2, d: 2, piatto: true, casa: 0 },
   { id: "pianta", nome: "Pianta in vaso", prezzo: 14, w: 1, d: 1, casa: 0 },
-  { id: "palla", nome: "Palla", prezzo: 10, w: 1, d: 1, casa: 0 },
+  { id: "palla", nome: "Palla", prezzo: 10, w: 1, d: 1, passa: true, casa: 0 },
   { id: "lampada", nome: "Lampada", prezzo: 22, w: 1, d: 1, casa: 0 },
   { id: "sgabello", nome: "Sgabello", prezzo: 15, w: 1, d: 1, casa: 0 },
   { id: "letto", nome: "Letto", prezzo: 45, w: 1, d: 2, casa: 1 },
@@ -62,10 +64,11 @@ export const MOBILI: Mobile[] = [
   { id: "telescopio", nome: "Telescopio", prezzo: 130, w: 1, d: 1, casa: 4 },
 ];
 
+/** "posti": quanti pelosetti ci stanno insieme, padrone compreso. */
 export const CASE = [
-  { monete: 0, costruzione: 0, lato: 4 },
-  { monete: 60, costruzione: 1, lato: 5 },
-  { monete: 130, costruzione: 2, lato: 6 },
-  { monete: 260, costruzione: 4, lato: 7 },
-  { monete: 480, costruzione: 5, lato: 8 },
+  { monete: 0, costruzione: 0, lato: 4, posti: 2 },
+  { monete: 60, costruzione: 1, lato: 5, posti: 3 },
+  { monete: 130, costruzione: 2, lato: 6, posti: 4 },
+  { monete: 260, costruzione: 4, lato: 7, posti: 6 },
+  { monete: 480, costruzione: 5, lato: 8, posti: 8 },
 ];

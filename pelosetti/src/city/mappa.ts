@@ -97,6 +97,9 @@ function costruisci(): { edifici: Edificio[]; porte: Punto[] } {
 
 export const { edifici: EDIFICI, porte: PORTE } = costruisci();
 
+/** Le casette dei compagni, nello stesso ordine delle porte. */
+export const CASETTE = EDIFICI.filter((e) => e.tipo === "casetta");
+
 const strada = (x: number, y: number) => x % PASSO === 0 || y % PASSO === 0;
 
 /** Caselle percorribili: le strade e i davanti dei luoghi. */
@@ -122,6 +125,29 @@ export function posti(l: LuogoId): Punto[] {
 }
 
 const casella = (p: Punto): Punto => [Math.floor(p[0]), Math.floor(p[1])];
+
+/** La casella raggiungibile più vicina a un punto toccato. */
+export function vicinoA(p: Punto): Punto {
+  if (!raggiunte) {
+    raggiunte = [[0, 0]];
+    const viste = new Set(["0,0"]);
+    for (const [x, y] of raggiunte) for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+      const k = `${x + dx},${y + dy}`;
+      if (libera(x + dx, y + dy) && !viste.has(k)) {
+        viste.add(k);
+        raggiunte.push([x + dx, y + dy]);
+      }
+    }
+  }
+  let m = raggiunte[0]!, d = Infinity;
+  for (const c of raggiunte) {
+    const q = Math.hypot(c[0] + 0.5 - p[0], c[1] + 0.5 - p[1]);
+    if (q < d) [m, d] = [c, q];
+  }
+  // Dentro una casella libera si va proprio dove si è toccato.
+  return d < 0.72 && libera(Math.floor(p[0]), Math.floor(p[1])) ? p : [m[0] + 0.5, m[1] + 0.5];
+}
+let raggiunte: Punto[] | null = null;
 
 /** Percorso più breve sulle caselle libere, dal punto a al punto b. */
 export function percorso(a: Punto, b: Punto): Punto[] {

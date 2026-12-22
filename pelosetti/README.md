@@ -2,6 +2,8 @@
 
 Un gioco nel browser: scegli un uovo, educa il pelosetto che ne esce e guarda come se la cava in città. Funziona tutto sul dispositivo: nessun server, nessun account, nessun dato inviato.
 
+Al mattino si sceglie un obiettivo oppure una **giornata libera**: si tocca la città e lui ci va, incontra chi vuole e suona alle porte degli altri.
+
 ## Avviarlo
 
 Serve Node 22 o più recente.

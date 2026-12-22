@@ -1,4 +1,5 @@
 import { EVENTI, SPECIALI, type TestoEvento } from "../data/eventi";
+import { ATTIVITA } from "../data/visite";
 import { GIORNI_SPECIALI } from "../data/speciali";
 import { MOMENTI, type MomentoDef } from "../data/momenti";
 import { OBIETTIVI } from "../data/obiettivi";
@@ -7,6 +8,7 @@ import { ABILITA_DI, impara, probabilitaRiuscita } from "./abilita";
 import { spostaAsse } from "./carattere";
 import { affinita, amici, cambiaRelazione, raffredda } from "./relazioni";
 import { prossimaCasa } from "./economia";
+import { inCasa, inCasaLaSera, postiCasa } from "./case";
 import { chiuso, specialeOggi } from "./speciali";
 import { capitoloOggi, defTrama, preparaTrama, probabilitaTrama, qualeFinale } from "./trame";
 import { proponiObiettivi } from "./obiettivi";
@@ -14,7 +16,7 @@ import { hash, intero, limita, mescola, prob, rng, scegli, scegliPesato, type Rn
 import { riempi } from "./testo";
 import {
   LUOGHI, type Abilita, type Asse, type Cambiamento, type Evento, type Giornata, type LuogoId, type Pelosetto, type Programma,
-  type RispostaMomento, type Stato, type TipoEvento, type Tratto,
+  type Obiettivo, type RispostaMomento, type Stato, type TipoEvento, type Tratto,
 } from "./tipi";
 
 export const TAPPE = 4;
@@ -51,6 +53,8 @@ function programmaDelGiorno(s: Stato): Programma {
     for (let i = 0; i < TAPPE; i++)
       tappe.push(scegliPesato(r, posti.filter((l) => l !== tappe[i - 1]), (l) =>
         (l === a ? 22 : l === b ? 14 : 3) + (l === "scuola" && i === 0 ? 10 : 0) + (l === "piazza" && i === 3 ? 8 : 0) + (pesi?.[l] ?? 0)));
+    // Ogni tanto si resta a casa: è lì che si può andare a suonare.
+    for (let i = 0; i < TAPPE; i++) if (prob(r, limita(32 - c.carattere.socievole * 0.16, 10, 30))) tappe[i] = "casa";
     p[c.id] = tappe;
   }
   return p;
@@ -285,7 +289,7 @@ function amicizia(z: Scena, luogo: LuogoId, c: Pelosetto, opz: { scritto?: Event
     if (prob(r, serve ? 55 : 25)) insegna(z, luogo, c, a);
   }
   // Un amico geloso che assiste alla scena ci resta male.
-  const geloso = s.compagni.find((x) => x.id !== c.id && ha(x, "geloso") && s.relazioni[x.id]!.punti >= 30 && z.g.programma[x.id]![z.slot] === luogo);
+  const geloso = s.compagni.find((x) => x.id !== c.id && ha(x, "geloso") && s.relazioni[x.id]!.punti >= 30 && luogo !== "casa" && z.g.programma[x.id]![z.slot] === luogo);
   if (geloso && prob(r, 40)) {
     const ev = z.speciale("gelosia", luogo, "litigio", 6, { altro: geloso.nome, terzo: c.nome }, [geloso.id, c.id]);
     z.relazione(geloso.id, -intero(r, 3, 6), riempi(PERCHE.gelosia, { terzo: c.nome }), ev.testo);
@@ -341,7 +345,8 @@ function incontra(z: Scena, luogo: LuogoId, c: Pelosetto) {
 // ───────────────────────── Tappe
 
 function presenti(s: Stato, g: Giornata, luogo: LuogoId, slot: number) {
-  return s.compagni.filter((c) => g.programma[c.id]![slot] === luogo);
+  // "casa", per un compagno, è casa sua.
+  return luogo === "casa" ? [] : s.compagni.filter((c) => g.programma[c.id]![slot] === luogo);
 }
 
 function scegliLuogo(z: Scena): LuogoId {
@@ -414,9 +419,9 @@ function sorpresaOInvito(z: Scena, luogo: LuogoId) {
   senti(z, "sorpresa");
 }
 
-function tappaLibera(z: Scena) {
+function tappaLibera(z: Scena, dove?: LuogoId) {
   const { s, g, r, slot } = z;
-  const luogo = scegliLuogo(z);
+  const luogo = dove ?? scegliLuogo(z);
   g.tappe.push(luogo);
   s.energia = limita(s.energia - 13, 0, 100);
   if (luogo === "casa") return casa(z);
@@ -590,7 +595,8 @@ const combacia = (s: Stato, m: MomentoDef, e: Evento) =>
 function creaMomento(s: Stato, g: Giornata, slot: number) {
   const r = rng(s.seme, s.giorno, "momento");
   const e = g.eventi.filter((x) => x.slot === slot).sort((a, b) => b.importanza - a.importanza)[0]!;
-  const tutti = MOMENTI.filter((m) => combacia(s, m, e));
+  const adatti = MOMENTI.filter((m) => combacia(s, m, e));
+  const tutti = adatti.length ? adatti : MOMENTI.filter((m) => m.tipi.includes(e.tipo) && !m.conAltro && !m.tratto);
   const eta = (m: MomentoDef) => s.giorno - (s.usati[`mo-${m.id}`] ?? -99);
   const freschi = tutti.filter((m) => eta(m) > 5);
   const m = freschi.length
@@ -627,16 +633,161 @@ export function effettoRisposta(p: Pelosetto, r: RispostaMomento): { delta: numb
 
 // ───────────────────────── Le due fasi del giorno
 
+function apriGiornata(s: Stato, o: Obiettivo): Giornata {
+  for (const c of s.compagni) s.relazioni[c.id]!.oggi = 0;
+  const programma = programmaDelGiorno(s);
+  if (o.altro) programma[o.altro]![0] = o.luogo;
+  s.casa.ospiti = [];
+  s.casa.suona = null;
+  return (s.giornata = { giorno: s.giorno, obiettivo: o, riuscito: false, tappe: [], programma, eventi: [], momento: null, tappaMomento: 1, cambiamenti: [] });
+}
+
+// ───── Giornata libera: si va dove si vuole e si sceglie cosa fare
+
+export const eLibera = (s: Stato) => !!s.giornata?.libera;
+export function iniziaLibera(s: Stato, partenza: [number, number]): void {
+  if (s.fase !== "mattina") throw new Error("La giornata è già cominciata");
+  const g = apriGiornata(s, { id: "libera", testo: "Giornata libera", motivo: "", luogo: "piazza", prova: { tipo: "riposo" }, premio: 0 });
+  g.riuscito = true;
+  g.libera = { mosse: [{ da: partenza, a: partenza, t0: 0 }], inizi: [], fine: false, rientro: null };
+  s.fase = "libera";
+}
+/** Quante cose può ancora fare oggi. L'ultima è della storia, se c'è una puntata. */
+export function turniLiberi(s: Stato): number {
+  const g = s.giornata!;
+  return Math.max(0, TAPPE - g.tappe.length - (capitoloOggi(s) && !g.storia ? 1 : 0));
+}
+export const puntataQui = (s: Stato, l: LuogoId) => !s.giornata?.storia && capitoloOggi(s)?.cap.luogo === l;
+export type Impedimento = "turni" | "stanco" | "chiuso" | null;
+export function impedimento(s: Stato, luogo: LuogoId): Impedimento {
+  if (chiuso(s, luogo)) return "chiuso";
+  if (puntataQui(s, luogo)) return null;
+  if (turniLiberi(s) <= 0) return "turni";
+  return s.energia < 12 && luogo !== "casa" ? "stanco" : null;
+}
+/** Chi è in casa adesso, durante una giornata libera o la sera. */
+export function presenzeInCasa(s: Stato): Record<string, string[]> {
+  if (s.fase === "sera" || s.fase === "mattina") return inCasaLaSera(s);
+  return inCasa(s, s.giornata!.programma, Math.min(TAPPE - 1, s.giornata!.tappe.length));
+}
+
+function turno(s: Stato, f: (z: Scena) => void) {
+  const g = s.giornata;
+  if (s.fase !== "libera" || !g) throw new Error("Non è una giornata libera");
+  const slot = g.tappe.length;
+  const z = new Scena(s, g, slot, rng(s.seme, s.giorno, "tappa", slot));
+  f(z);
+  if (g.momento && slot === g.tappaMomento + 1) eventoSpeciale(z, g.tappe[slot]!);
+  if (!g.momento && slot >= 1) {
+    creaMomento(s, g, slot);
+    s.fase = "momento";
+  }
+}
+export function faiQui(s: Stato, luogo: LuogoId): void {
+  if (impedimento(s, luogo)) throw new Error("Qui adesso non si può");
+  turno(s, (z) => (puntataQui(s, luogo) ? tappaStoria(z) : tappaLibera(z, luogo)));
+}
+/** Va incontro a qualcuno che è in giro. */
+export function incontraQui(s: Stato, id: string): void {
+  const luogo = s.giornata?.programma[id]?.[s.giornata.tappe.length];
+  if (!luogo || luogo === "casa" || turniLiberi(s) <= 0) throw new Error("Non è qui");
+  turno(s, (z) => {
+    z.g.tappe.push(luogo);
+    s.energia = limita(s.energia - 6, 0, 100);
+    incontra(z, luogo, compagno(s, id));
+  });
+}
+
+/** Cosa fanno insieme in casa di un compagno, dopo che ha aperto. */
+export function faiVisita(s: Stato, id: string, quale: number, casetta: number): { ok: boolean; testo: string } {
+  const v = s.visite[id], a = ATTIVITA[quale], c = compagno(s, id);
+  if (!a || !c || v?.giorno !== s.giorno || v.risposta !== "entra" || v.fatta || s.monete < a.costo || !presenzeInCasa(s)[id]) throw new Error("Visita non disponibile");
+  const sera = s.fase === "sera";
+  if (sera ? visitaSerale(s) : s.fase !== "libera" || turniLiberi(s) <= 0) throw new Error("Per oggi basta così");
+  const altri = (presenzeInCasa(s)[id] ?? []).filter((x) => x !== id);
+  let esito = { ok: false, testo: "" };
+  const fai = (z: Scena) => {
+    const p = limita(48 + (s.io.carattere[a.asse] - 50) * 0.6 + affinita(s.io, c) * 0.25 + s.umore.valore / 20, 15, 92);
+    const ok = prob(z.r, p);
+    const [testo, dice, espressione] = scegli(z.r, ok ? a.si : a.no);
+    const nomi = { nome: s.io.nome, altro: c.nome };
+    esito = { ok, testo: riempi(testo, nomi) };
+    const perche = riempi(PERCHE.visita, nomi);
+    if (a.costo) z.monete(-a.costo, perche);
+    z.contatto(id);
+    if (!sera) {
+      z.g.tappe.push("casa");
+      s.energia = limita(s.energia - 6, 0, 100);
+      z.evento({ luogo: "casa", tipo: ok ? "amicizia" : "disastro", testo: esito.testo, dice: riempi(dice, nomi), azione: a.azione, espressione, altri: [id], importanza: 8 + z.r(), visita: { id, casetta } });
+    }
+    // Chi era già in visita conosce anche lui il nuovo arrivato.
+    for (const x of altri) {
+      z.contatto(x);
+      z.relazione(x, 3, perche, esito.testo);
+    }
+    z.relazione(id, ok ? 9 : 2, perche, esito.testo);
+    senti(z, ok ? "amicizia" : "disastro");
+  };
+  if (sera) fai(new Scena(s, s.giornata!, SERA, rng(s.seme, s.giorno, "visita", id)));
+  else turno(s, fai);
+  v.fatta = true;
+  return esito;
+}
+/** Di sera c'è tempo per una visita sola. */
+export const visitaSerale = (s: Stato) => !!s.giornata?.cambiamenti.some((c) => c.slot === SERA && c.perche.startsWith(PERCHE.visita.split("{")[0]!));
+
+/** Basta giri: chiude la giornata libera, con la puntata di oggi se manca ancora. */
+export function finisciLibera(s: Stato): void {
+  const g = s.giornata;
+  if (s.fase !== "libera" || !g?.libera) throw new Error("Non è una giornata libera");
+  const nuova = () => new Scena(s, g, g.tappe.length, rng(s.seme, s.giorno, "tappa", g.tappe.length));
+  if (capitoloOggi(s) && !g.storia && g.tappe.length < TAPPE) tappaStoria(nuova());
+  while (g.eventi.length < 2 && g.tappe.length < TAPPE) tappaLibera(nuova());
+  g.libera.fine = true;
+  if (g.momento) return chiudiGiornata(s, g);
+  creaMomento(s, g, g.tappe.length - 1);
+  s.fase = "momento";
+}
+
+// ───── Chi viene a trovarlo la sera
+
+function visiteSerali(s: Stato, z: Scena) {
+  s.casa.ospiti = [];
+  s.casa.suona = null;
+  if (s.casa.porta === "chiusa") {
+    s.energia = limita(s.energia + 8, 0, 100);
+    return;
+  }
+  const amiche = mescola(z.r, s.compagni.filter((c) => s.relazioni[c.id]!.incontrato && s.relazioni[c.id]!.punti >= 8));
+  if (s.casa.porta === "campanello") {
+    if (amiche[0] && prob(z.r, 50)) s.casa.suona = amiche[0].id;
+    return;
+  }
+  for (const c of amiche) if (s.casa.ospiti.length < postiCasa(s.casa.livello) - 1 && prob(z.r, 30)) entraOspite(s, z, c.id);
+}
+function entraOspite(s: Stato, z: Scena, id: string) {
+  s.casa.ospiti.push(id);
+  z.contatto(id);
+  z.relazione(id, 3, PERCHE.ospite, `${PERCHE.ospite}.`);
+  s.energia = limita(s.energia - 4, 0, 100);
+  z.umore(4);
+}
+export function rispondiPorta(s: Stato, si: boolean): void {
+  const id = s.casa.suona;
+  if (s.fase !== "sera" || !id) throw new Error("Non suona nessuno");
+  const z = new Scena(s, s.giornata!, SERA, rng(s.seme, s.giorno, "porta"));
+  s.casa.suona = null;
+  if (si) entraOspite(s, z, id);
+  else {
+    const perche = riempi(PERCHE.portaChiusa, { altro: compagno(s, id).nome });
+    z.relazione(id, -2, perche, `${perche}.`);
+  }
+}
+
 export function scegliObiettivo(s: Stato, indice: number): void {
   const o = s.obiettivi[indice];
   if (s.fase !== "mattina" || !o) throw new Error("Obiettivo non disponibile");
-  for (const c of s.compagni) {
-    s.relazioni[c.id]!.oggi = 0;
-  }
-  const programma = programmaDelGiorno(s);
-  if (o.altro) programma[o.altro]![0] = o.luogo;
-  const g: Giornata = { giorno: s.giorno, obiettivo: o, riuscito: false, tappe: [], programma, eventi: [], momento: null, tappaMomento: 1, cambiamenti: [] };
-  s.giornata = g;
+  const g = apriGiornata(s, o);
   tappaObiettivo(new Scena(s, g, 0, rng(s.seme, s.giorno, "tappa", 0)));
   s.usati[`ob-${o.id}`] = s.giorno;
   tappaLibera(new Scena(s, g, 1, rng(s.seme, s.giorno, "tappa", 1)));
@@ -663,6 +814,11 @@ export function rispondi(s: Stato, indice: number): void {
   if (x.energia) s.energia = limita(s.energia + x.energia, 0, 100);
   m.scelta = indice;
   m.esito = x.reazione;
+  if (g.libera) {
+    if (g.libera.fine) chiudiGiornata(s, g);
+    else s.fase = "libera";
+    return;
+  }
   const storia = capitoloOggi(s);
   const dopo = g.tappe.length;
   for (let i = dopo; i < TAPPE; i++) {
@@ -710,6 +866,7 @@ function chiudiGiornata(s: Stato, g: Giornata) {
     indossa: [...s.indossa], casa: s.casa.livello, fase: faseCrescita(s.giorno), tema: g.obiettivo.testo, speciale: specialeOggi(s)?.id,
     puntata: g.storia && (g.storia.finale !== undefined ? defTrama(g.storia.id).finali[g.storia.finale]!.titolo : defTrama(g.storia.id).titolo),
   });
+  visiteSerali(s, z);
   s.fase = "sera";
 }
 
@@ -718,6 +875,8 @@ export function giornoDopo(s: Stato): void {
   s.giorno++;
   const letto = s.casa.arredi.some((a) => a.tipo === "letto") ? 6 : 0;
   s.energia = limita(s.energia + 46 + s.casa.livello * 4 + letto, 0, 100);
+  s.casa.ospiti = [];
+  s.casa.suona = null;
   s.umore.giorni--;
   s.umore.valore = Math.round(s.umore.valore * (s.umore.giorni > 0 ? 0.7 : 0.25));
   if (s.umore.giorni < 0) s.umore = { tipo: "neutro", valore: Math.round(s.umore.valore), giorni: 0, perche: UMORE_CALMO };

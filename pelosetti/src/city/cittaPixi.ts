@@ -9,7 +9,7 @@ import { specialeOggi } from "../sim/speciali";
 import type { Espressione, LuogoId, Pelosetto, Stato } from "../sim/tipi";
 import { riduciMoto } from "../ui/dom";
 import { disegnaEdificio, ingombro } from "./edifici";
-import { daIso, EDIFICI, iso, isolatoDi, ISOLATI_MAPPA, LATO, lunghezza, lungo, percorso, PORTE, TX, TY, type Edificio } from "./mappa";
+import { CASETTE, daIso, EDIFICI, iso, isolatoDi, ISOLATI_MAPPA, LATO, lunghezza, lungo, percorso, PORTE, TX, TY, type Edificio } from "./mappa";
 import { festone, granelli } from "./cielo";
 import { MARE, ORE, sfuma } from "./luce";
 import type { Orario } from "./orario";
@@ -199,6 +199,10 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
   scena.visible = false;
   corpi.addChild(scena);
 
+  // Dove sta andando, quando lo guida il giocatore
+  const traguardo = new Graphics().ellipse(0, 0, 15, 7.5).stroke({ color: 0xfff6e2, width: 6 }).ellipse(0, 0, 15, 7.5).stroke({ color: 0xe4572e, width: 3 });
+  mondo.addChild(traguardo);
+  mondo.setChildIndex(traguardo, mondo.getChildIndex(corpi));
   // Segnaposto sopra al mio pelosetto
   const segno = new Graphics().poly([-9, -14, 9, -14, 0, 0]).fill("#e4572e").stroke({ color: "#fff6e2", width: 2.5 });
   segno.zIndex = 1000;
@@ -318,8 +322,12 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
   const zoomIniziale = () => Math.min(1.7, Math.max(0.95, Math.min(app.screen.width / 390, app.screen.height / 560)));
 
   const fantocci = new Map<string, Fantoccio>();
-  let firma = "";
+  let firma = "", inLibera = false;
+  let meta: readonly [number, number] | null = null;
   const vista: Vista = {
+    meta(p) {
+      meta = p;
+    },
     onTocca: () => {},
     trova(subito) {
       segue = true;
@@ -367,6 +375,7 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
 
   function disegna(s: Stato, o: Orario, tempo: number, dt: number) {
     orologio += dt;
+    inLibera = s.fase === "libera";
     alleggerisci();
     const fermo = riduciMoto();
     const f = `${s.io.dna.seme}|${s.giorno}|${s.indossa}|${s.compagni.map((c) => c.id + c.dna.seme)}|${s.casa.livello}`;
@@ -480,7 +489,7 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
       if (!v) continue;
       const [x, y] = iso(g.x, g.y);
       const recita = !!inScena?.has(g.id);
-      v.s.visible = !recita;
+      v.s.visible = !recita && !g.dentro;
       v.s.tint = tintaPet;
       const respiro = g.passo === null && !fermo ? Math.sin(orologio * 2.2 + (hash(g.id) % 7)) * 0.012 : 0;
       const sx = g.dx - g.dy, sy = g.dx + g.dy;
@@ -489,7 +498,7 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
       v.s.position.set(x, y);
       v.s.zIndex = g.x + g.y;
       if (g.id === "io") io = g;
-      if (g.fumetto && (g.id === "io" || !recita)) usate.add(g.id);
+      if (g.fumetto && !g.dentro && (g.id === "io" || !recita)) usate.add(g.id);
     }
     const [ix, iy] = iso(io.x, io.y);
     scena.visible = !!attiva;
@@ -511,6 +520,21 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
     }
     segno.position.set(ix, iy - 118 * SCALA * TAGLIA[faseCrescita(s.giorno)]! - 10 + (fermo ? 0 : Math.sin(orologio * 4) * 2.5));
     segno.visible = !attiva;
+    traguardo.visible = !!meta;
+    if (meta) {
+      traguardo.position.set(...iso(meta[0], meta[1]));
+      traguardo.scale.set(fermo ? 1 : 1 + Math.sin(orologio * 6) * 0.1);
+    }
+    // Il camino fuma dove c'è qualcuno in casa.
+    for (const g of figure) if (g.dentro) {
+      const [px, py] = iso(g.x, g.y);
+      const c = CASETTE.reduce((m, e) => (Math.hypot(e.x + 0.9 - g.x, e.y + 1.6 - g.y) < Math.hypot(m.x + 0.9 - g.x, m.y + 1.6 - g.y) ? e : m));
+      const [hx, hy] = c ? iso(c.x + c.lato * 0.7, c.y + c.lato * 0.3) : [px, py];
+      for (let i = 0; i < 4; i++) {
+        const k = (q * 0.4 + i / 4 + (hash(g.id) % 10) / 10) % 1;
+        fumo.circle(hx + Math.sin(k * 5 + i) * 4 + k * 7, hy - 84 - k * 34, 3.5 + k * 6).fill({ color: 0xfffaf0, alpha: 0.85 * (1 - k) });
+      }
+    }
 
     // Ciò che copre il mio pelosetto diventa trasparente.
     for (const c of tutti) {
@@ -655,19 +679,21 @@ export async function creaCitta(el: HTMLElement): Promise<Vista> {
   });
 
   function tocca(px: number, py: number) {
+    const toccaTerra = inLibera;
     const x = (px - mx) / mondo.scale.x, y = (py - my) / mondo.scale.x;
     const vicino = (ultimoStato?.figure() ?? [])
-      .map((g) => { const [a, b] = iso(g.x, g.y); return { id: g.id, d: Math.hypot(x - a, (y - (b - 20)) * 0.85) }; })
+      .filter((g) => !g.dentro).map((g) => { const [a, b] = iso(g.x, g.y); return { id: g.id, d: Math.hypot(x - a, (y - (b - 20)) * 0.85) }; })
       .sort((a, b) => a.d - b.d)[0];
     if (vicino && vicino.d < Math.max(24, 22 / zoom)) return vista.onTocca({ tipo: "compagno", id: vicino.id });
     // Prima gli edifici davanti, poi il terreno dell'isolato.
-    const colpiti = EDIFICI.filter((e) => e.luogo).filter((e) => {
+    const colpiti = EDIFICI.filter((e) => e.luogo || e.tipo === "casetta").filter((e) => {
       const [a, b] = iso(e.x + e.lato / 2, e.y + e.lato / 2);
       return Math.abs(x - a) < e.lato * TX * 0.92 && y > b - e.lato * TY - 56 && y < b + e.lato * TY - Math.abs(x - a) / 2;
     }).sort((a, b) => b.x + b.y - a.x - a.y);
-    if (colpiti[0]) return vista.onTocca({ tipo: "luogo", id: colpiti[0].luogo! });
+    if (colpiti[0]) return vista.onTocca(colpiti[0].luogo ? { tipo: "luogo", id: colpiti[0].luogo } : { tipo: "casetta", n: CASETTE.indexOf(colpiti[0]) });
     const [gx, gy] = daIso(x, y);
     const isolato = ISOLATI_MAPPA.find((i) => gx >= i.x && gx < i.x + 5 && gy >= i.y && gy < i.y + 5);
+    if (toccaTerra) return vista.onTocca({ tipo: "punto", x: gx, y: gy });
     if (isolato && isolato.tipo in NOME_LUOGO) vista.onTocca({ tipo: "luogo", id: isolato.tipo as LuogoId });
   }
   return vista;

@@ -2,7 +2,7 @@
 import { disegnaEdificio, ingombro } from "../city/edifici";
 import { granelli } from "../city/cielo";
 import { esa, MARE, ORE, sfuma } from "../city/luce";
-import { EDIFICI, iso, isolatoDi } from "../city/mappa";
+import { CASETTE, EDIFICI, iso, isolatoDi } from "../city/mappa";
 import { disegnaPorta, disegnaTerreno } from "../city/terreno";
 import { GIORNI_SPECIALI, type Cielo } from "../data/speciali";
 import { T } from "../data/interfaccia";
@@ -163,7 +163,7 @@ export class Film {
   }
 
   private scena(c: Ctx, e: Evento, t: number, durata: number, zitto: boolean, i: number) {
-    const f = this.fondale(e.luogo, this.speciale?.cielo === "buio" ? 0.93 : LUCE[Math.min(3, e.slot)]!);
+    const f = this.fondale(e.luogo, e.visita?.casetta, this.speciale?.cielo === "buio" ? 0.93 : LUCE[Math.min(3, e.slot)]!);
     // La macchina da presa si avvicina o scivola di lato, piano.
     const p = t / durata, lato = i % 2 ? 1 : -1;
     const z = 1 + (i % 2 ? 0.07 * p : 0.07 * (1 - p));
@@ -287,8 +287,8 @@ export class Film {
   }
 
   /** La città vera, da vicino: terreno ed edifici attorno al posto. */
-  private fondale(luogo: LuogoId, luce: number): HTMLCanvasElement {
-    const k = `${luogo}${luce}`;
+  private fondale(luogo: LuogoId, casetta: number | undefined, luce: number): HTMLCanvasElement {
+    const k = `${luogo}${casetta ?? ""}|${luce}`;
     let cv = this.fondali.get(k);
     if (cv) return cv;
     cv = document.createElement("canvas");
@@ -296,11 +296,11 @@ export class Film {
     cv.width = Math.round(W);
     cv.height = Math.round(H);
     const c = cv.getContext("2d")!;
-    const e0 = EDIFICI.find((e) => e.luogo === luogo);
+    const e0 = casetta === undefined ? EDIFICI.find((e) => e.luogo === luogo) : CASETTE[casetta];
     const b = isolatoDi(luogo);
     const campo = luogo === "campo", orto = luogo === "orto", piazza = luogo === "piazza";
     const fx = campo || orto ? b.x + 2.5 : e0!.x + e0!.lato / 2, fy = campo || orto ? b.y + 2.5 : e0!.y + e0!.lato / 2;
-    const Z = luogo === "casa" ? 5 : piazza ? 4.4 : campo ? 4.2 : 4.5;
+    const Z = luogo === "casa" ? (casetta === undefined ? 5 : 6.4) : piazza ? 4.4 : campo ? 4.2 : 4.5;
     const [ox, oy] = iso(fx, fy), cy = campo ? 1080 : orto ? 960 : piazza ? 850 : 900;
     c.fillStyle = esa(sfuma(MARE, 0.4));
     c.fillRect(0, 0, W, H);

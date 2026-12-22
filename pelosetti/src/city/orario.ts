@@ -6,11 +6,14 @@ import { FUMETTI_CITTA } from "../data/testi";
 import { statoRelazione } from "../sim/relazioni";
 import { hash } from "../sim/rng";
 import type { Azione, Espressione, Evento, Giornata, LuogoId, Stato } from "../sim/tipi";
-import { lunghezza, lungo, percorso, PORTE, posti, type Punto } from "./mappa";
+import { inCasa } from "../sim/case";
+import { lunghezza, lungo, percorso, PORTE, posti, vicinoA, type Punto } from "./mappa";
 
 const VELOCITA = 2.5;
-const DURATA_EVENTO = 4.4;
-const RIENTRO = 5;
+const DURATA_EVENTO = 4.9;
+export const RIENTRO = 5;
+/** Quando lo si guida va un po' più svelto. */
+export const PASSO_LIBERO = 3.6;
 
 interface Tratto {
   t0: number;
@@ -38,6 +41,8 @@ export interface Figura {
   fumetto?: string;
   /** Da quanti secondi dura l'azione. */
   da: number;
+  /** È dentro una casa: non si vede in strada. */
+  dentro?: boolean;
 }
 
 export interface Orario {
@@ -55,11 +60,21 @@ export interface Orario {
   luce: (t: number) => number;
 }
 
+function posizioneDi(tr: Tratto[], partenza: Punto, q: number): Punto {
+  let p = partenza;
+  for (const k of tr) {
+    if (q < k.t0) break;
+    const m = lungo(k.via, Math.min(1, (q - k.t0) / (k.t1 - k.t0)) * k.lung);
+    p = [m.x, m.y];
+  }
+  return p;
+}
+
 export const portaDi = (s: Stato, id: string): Punto => {
   const i = s.compagni.findIndex((c) => c.id === id);
   return PORTE[i % PORTE.length]!;
 };
-const CASA_MIA = posti("casa")[0]!;
+export const CASA_MIA = posti("casa")[0]!;
 
 export function creaOrario(s: Stato, g: Giornata | null): Orario {
   const tratti: Record<string, Tratto[]> = {};
@@ -82,7 +97,70 @@ export function creaOrario(s: Stato, g: Giornata | null): Orario {
     return t1;
   };
 
-  const tappe = g?.tappe ?? [];
+  /** Dove va un compagno in una tappa: "casa" è la porta di chi lo ospita. */
+  const case_ = (i: number) => {
+    const p = inCasa(s, g!.programma, i);
+    return Object.fromEntries(Object.entries(p).flatMap(([padrone, dentro]) => dentro.map((x) => [x, padrone])));
+  };
+  const chiusi: { id: string; t0: number; t1: number }[] = [];
+  const entra = (id: string, padrone: string, t0: number) => {
+    const a = muovi(id, portaDi(s, padrone), t0, 5);
+    chiusi.push({ id, t0: a, t1: Infinity });
+  };
+  const esce = (id: string, q: number) => {
+    const x = chiusi.filter((k) => k.id === id).at(-1);
+    if (x && x.t1 === Infinity) x.t1 = q;
+  };
+  const lib = g?.libera;
+  const tappe = lib ? [] : g?.tappe ?? [];
+  if (lib) {
+    for (const m of lib.mosse) {
+      const via = percorso(m.da, m.a), lung = lunghezza(via);
+      if (lung > 0.05) tratti.io!.push({ t0: m.t0, t1: m.t0 + lung / PASSO_LIBERO, via, lung });
+      dove.io = m.a;
+    }
+    for (let i = 0; i <= Math.min(3, lib.inizi.length); i++) {
+      const da = i ? fineTappa[i - 1]! : 0, ospitati = case_(i), occupati: Partial<Record<LuogoId, number>> = {};
+      for (const c of s.compagni) {
+        esce(c.id, da);
+        const l = g!.programma[c.id]![i]!, ritardo = (hash(c.id, i, s.giorno) % 10) / 10;
+        if (l === "casa") {
+          entra(c.id, ospitati[c.id] ?? c.id, da + ritardo);
+          continue;
+        }
+        const n = (occupati[l] = (occupati[l] ?? 0) + 1), p = posti(l);
+        muovi(c.id, p[Math.min(n, p.length - 1)]!, da + ritardo, 9);
+      }
+      const inizio = lib.inizi[i];
+      if (inizio === undefined) break;
+      const eventi = g!.eventi.filter((e) => e.slot === i);
+      let q = inizio + 0.3;
+      const qui = posizioneDi(tratti.io!, partenza("io"), inizio);
+      // Chi partecipa si avvicina, a meno che la scena non sia dentro casa sua.
+      const vicini = [...new Set(eventi.flatMap((e) => (e.visita ? [] : e.altri)))];
+      vicini.forEach((id, k) => {
+        esce(id, inizio);
+        const da = posizioneDi(tratti[id]!, partenza(id), inizio);
+        tratti[id] = tratti[id]!.filter((x) => x.t0 < inizio).map((x) => (x.t1 > inizio ? { ...x, t1: inizio, via: [x.via[0]!, da], lung: lunghezza([x.via[0]!, da]) } : x));
+        dove[id] = da;
+        q = Math.max(q, muovi(id, vicinoA([qui[0] + 1 - k * 0.4, qui[1] - 0.6 + k]), inizio, 1.6) + 0.1);
+      });
+      for (const evento of eventi) {
+        scene.push({ t0: q, t1: q + DURATA_EVENTO, evento });
+        q += DURATA_EVENTO + 0.3;
+      }
+      fineTappa.push(q);
+    }
+    t = fineTappa.at(-1) ?? 0;
+    if (lib.rientro !== null) {
+      t = lib.rientro;
+      for (const c of s.compagni) {
+        esce(c.id, t);
+        muovi(c.id, portaDi(s, c.id), t, RIENTRO - 1);
+      }
+      t = Math.max(t + RIENTRO, ...tratti.io!.map((x) => x.t1)) + 0.5;
+    }
+  }
   tappe.forEach((luogo, i) => {
     const arrivo = muovi("io", posti(luogo)[0]!, t, 9.5);
     // Il posto accanto al protagonista tocca a chi è coinvolto negli eventi di questa tappa.
@@ -90,9 +168,15 @@ export function creaOrario(s: Stato, g: Giornata | null): Orario {
     const coinvolti = [...new Set(eventi.flatMap((e) => e.altri))];
     const occupati: Partial<Record<LuogoId, number>> = {};
     const ordine = [...s.compagni].sort((a, b) => Number(coinvolti.includes(b.id)) - Number(coinvolti.includes(a.id)));
+    const ospitati = case_(i);
     for (const c of ordine) {
+      esce(c.id, t);
       // Chi passa a trovarlo a casa o lo invita compare lì, anche se il suo giro era un altro.
       const l = coinvolti.includes(c.id) ? luogo : g!.programma[c.id]![i]!;
+      if (l === "casa" && !coinvolti.includes(c.id)) {
+        entra(c.id, ospitati[c.id] ?? c.id, t + (hash(c.id, i, s.giorno) % 10) / 10);
+        continue;
+      }
       const n = (occupati[l] = (occupati[l] ?? 0) + 1);
       const p = posti(l);
       const ritardo = (hash(c.id, i, s.giorno) % 10) / 10;
@@ -105,9 +189,10 @@ export function creaOrario(s: Stato, g: Giornata | null): Orario {
     }
     fineTappa.push(t);
   });
-  const completo = tappe.length === 4;
-  if (completo) {
+  const completo = lib ? lib.rientro !== null : tappe.length === 4;
+  if (completo && !lib) {
     muovi("io", CASA_MIA, t, RIENTRO);
+    for (const c of s.compagni) esce(c.id, t);
     for (const c of s.compagni) muovi(c.id, portaDi(s, c.id), t + (hash(c.id, "sera") % 10) / 10, RIENTRO - 1);
     t += RIENTRO + 0.5;
   }
@@ -129,10 +214,11 @@ export function creaOrario(s: Stato, g: Giornata | null): Orario {
       arrivato = k.t1;
       passo = f < 1 ? f * k.lung : null;
     }
-    const base: Figura = { id, x: p[0], y: p[1], dx, dy, passo, espressione: id === "io" ? umore : "neutro", da: q - arrivato };
+    const base: Figura = { id, x: p[0], y: p[1], dx, dy, passo, espressione: id === "io" ? umore : "neutro", da: q - arrivato, dentro: chiusi.some((k) => k.id === id && q >= k.t0 && q < k.t1) };
     const sc = scena(q);
     if (sc && (id === "io" || sc.evento.altri.includes(id))) {
       const e = sc.evento;
+      base.dentro = false;
       base.da = q - sc.t0;
       base.azione = e.azione;
       if (id === "io") {
@@ -178,6 +264,14 @@ export function creaOrario(s: Stato, g: Giornata | null): Orario {
   const PREVISTA = 74;
   const luce = (q: number) => {
     if (!g) return 0;
+    if (lib) {
+      // La luce segue le cose fatte, non l'orologio: si può girare quanto si vuole.
+      const fatte = fineTappa.filter((x) => q >= x).length, da = fatte ? fineTappa[fatte - 1]! : 0;
+      const base = Math.max(0, fatte - 1) * 0.2 * Math.min(1, fatte) + (fatte ? 0.2 * Math.min(1, (q - da) / 6) : Math.min(0.1, q / 200));
+      if (lib.rientro === null || q < lib.rientro) return Math.min(0.8, Math.max(base, fatte ? 0.1 : 0));
+      const k = (q - lib.rientro) / Math.max(1, durata - lib.rientro), inizio = Math.min(0.8, Math.max(base, 0.1));
+      return Math.min(1, inizio + (1 - inizio) * k);
+    }
     if (q <= momento || !completo) return Math.min(0.8, q / PREVISTA);
     const da = Math.min(0.8, momento / PREVISTA);
     return Math.min(1, da + (1 - da) * ((q - momento) / (durata - momento)));

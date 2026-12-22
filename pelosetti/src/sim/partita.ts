@@ -70,7 +70,8 @@ export function nuovaPartita(seme: number, uovo: number, nome?: string): Stato {
     versione: VERSIONE, seme, giorno: 1, fase: "mattina", io,
     umore: { tipo: "felice", valore: 20, giorni: 1, perche: UMORE_INIZIALE },
     energia: 85, monete: 14, reputazione: 50,
-    casa: { livello: 0, arredi: [], magazzino: [], prossimoUid: 1 },
+    casa: { livello: 0, arredi: [], magazzino: [], prossimoUid: 1, porta: "campanello", ospiti: [], suona: null },
+    visite: {},
     guardaroba: [], indossa: [], compagni,
     relazioni: Object.fromEntries(compagni.map((c) => [c.id, nuovaRelazione()])),
     obiettivi: [], giornata: null, ricordi: [], opere: [], usati: {}, storia: [], tutorial: 0,
@@ -81,7 +82,7 @@ export function nuovaPartita(seme: number, uovo: number, nome?: string): Stato {
 }
 
 /** Il negozio è aperto quando il pelosetto è a casa: al mattino e alla sera. */
-export const negozioAperto = (s: Stato) => s.fase !== "momento";
+export const negozioAperto = (s: Stato) => s.fase === "mattina" || s.fase === "sera";
 
 function registra(s: Stato, c: Omit<Cambiamento, "slot">) {
   if (s.giornata && c.da !== c.a) s.giornata.cambiamenti.push({ ...c, slot: 9 });
@@ -204,7 +205,7 @@ export function regalaOpera(s: Stato, id: string, a: string): boolean {
 }
 
 export function aggiungiVisitatore(s: Stato, p: Omit<Pelosetto, "id">): "ok" | "pieno" | "doppio" | "in-giro" {
-  if (s.fase === "momento") return "in-giro";
+  if (!negozioAperto(s)) return "in-giro";
   const v = s.compagni.filter((c) => c.visitatore);
   if (v.length >= MAX_VISITATORI) return "pieno";
   if ([s.io, ...v].some((c) => c.dna.seme === p.dna.seme && c.nome === p.nome)) return "doppio";
@@ -217,9 +218,12 @@ export function aggiungiVisitatore(s: Stato, p: Omit<Pelosetto, "id">): "ok" | "
 }
 
 export function rimuoviVisitatore(s: Stato, id: string): boolean {
-  if (s.fase === "momento" || !s.compagni.some((c) => c.id === id && c.visitatore)) return false;
+  if (!negozioAperto(s) || !s.compagni.some((c) => c.id === id && c.visitatore)) return false;
   s.compagni = s.compagni.filter((c) => c.id !== id);
   delete s.relazioni[id];
+  delete s.visite[id];
+  s.casa.ospiti = s.casa.ospiti.filter((x) => x !== id);
+  if (s.casa.suona === id) s.casa.suona = null;
   // Gli obiettivi di oggi potrebbero riguardarlo.
   if (s.fase === "mattina") preparaMattina(s);
   return true;

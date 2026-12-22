@@ -95,3 +95,17 @@ Dopo una prova vera il gioco annoiava dal sesto giorno: finita la cuccia, ogni g
 - La sera anticipa solo cose che succederanno davvero.
 - **Case più vicine**: 130, 260 e 480 monete (erano 180, 450 e 1000) e Costruzione 2, 4 e 5. Prima in 30 giorni nessuno arrivava alla terza.
 - I salvataggi precedenti continuano: la prima storia comincia il mattino dopo.
+
+## Giornata libera, case e porte
+
+- **Giornata libera**: al mattino, accanto ai tre obiettivi, c'è «Lo guidi tu». Si tocca la città (o l'elenco «Dove andiamo?», utile da tastiera) e lui ci va. Niente premio dell'obiettivo; restano 4 cose da fare, il momento educativo e il video. Passeggiare non consuma nulla. Se oggi c'è una puntata della storia un turno è suo: se non ci si passa, ci va da solo prima di rientrare.
+- Gli spostamenti stanno nella giornata salvata: a metà passeggiata si può chiudere e riprendere. La luce avanza con le cose fatte, non con l'orologio.
+- **Compagni in casa**: ogni tanto restano a casa, o sono ospiti di un altro. Dal camino esce fumo quando c'è qualcuno.
+- **Porta degli altri**: aperta, campanello o chiusa, secondo carattere e rapporto. Si suona una volta al giorno per casa, e la risposta non cambia ricaricando. Di sera si può fare una visita sola, dalla scheda in Amici.
+- **La mia porta**: aperta (gli amici entrano da soli), campanello (si decide), chiusa (nessuno, ma più energia).
+- **Posti per casa**, padrone compreso: 2, 3, 4, 6, 8. Nella casa di un altro resta sempre un posto per chi suona.
+- **Mobili**: su tappeti, stuoie, cuscini e palla si cammina; gli altri fanno da barriera e vanno aggirati. Il negozio lo scrive.
+
+### Altri giocatori dal vivo
+
+Oggi no: il gioco vive nel browser, e gli altri arrivano solo come copie, con il codice amico. Vedersi in tempo reale richiede un server, un'identità per giocatore, regole di sicurezza (anche per i minori) e un costo mensile: la specifica iniziale li esclude. Il terreno è pronto: `src/sim/` è separata dalla grafica, ogni figura è una posizione nel tempo, e porta, campanello e posti sono già regole a sé. Andrebbe sostituita la risposta simulata al campanello con quella di una persona.

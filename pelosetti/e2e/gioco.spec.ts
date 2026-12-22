@@ -170,3 +170,45 @@ test("pelosetti.html funziona da file, senza rete, ed esporta il video", async (
   expect(fuori).toEqual([]);
   expect(guai).toEqual([]);
 });
+
+test("giornata libera: va dove si vuole, suona a una porta, riprende dopo la ricarica e torna a casa", async ({ page }) => {
+  const guai = ascolta(page);
+  await nasce(page, "./?seme=31&prova");
+  type G = { tempo: number; extra: unknown; impegnato: boolean; stato: { fase: string; giornata: { tappe: string[] } }; orario: { figura(i: string, t: number): { x: number; y: number; passo: number | null } } };
+  const io = () => page.evaluate(() => { const g = (window as unknown as { gioco: G }).gioco; return g.orario.figura("io", g.tempo); });
+  const fermo = () => page.waitForFunction(() => { const g = (window as unknown as { gioco: G }).gioco; return !g.impegnato && g.orario.figura("io", g.tempo).passo === null; }, null, { timeout: 30_000 });
+  await id(page, "libera").click();
+  await id(page, "mete").click();
+  await id(page, "meta-supermercato").click();
+  const prima = await io();
+  await fermo();
+  const dopo = await io();
+  expect(Math.hypot(dopo.x - prima.x, dopo.y - prima.y)).toBeGreaterThan(2);
+  await id(page, "fai-qui").click();
+  await fermo();
+  await page.reload();
+  await id(page, "mete").waitFor();
+  const ripreso = await io();
+  expect(Math.hypot(dopo.x - ripreso.x, dopo.y - ripreso.y)).toBeLessThan(0.5);
+  // Una casa qualsiasi: si arriva alla porta e la scheda si apre da sola.
+  await id(page, "mete").click();
+  await page.locator('[data-id^="meta-casa-"]').first().click();
+  await page.waitForFunction(() => (window as unknown as { gioco: G }).gioco.extra !== null, null, { timeout: 30_000 });
+  await expect(page.getByText(/^Casa di /).first()).toBeVisible();
+  await id(page, "nav-citta").click();
+  await id(page, "torna").click();
+  // Se ha già vissuto abbastanza, la domanda del giorno arriva subito.
+  await page.locator('[data-id="sera"], [data-id="risposta-0"]').first().waitFor();
+  if (await id(page, "sera").count()) await id(page, "sera").click();
+  await id(page, "risposta-0").click();
+  await id(page, "continua").click();
+  await id(page, "sera").click();
+  await id(page, "domani").waitFor();
+  // La porta di casa resta come la si lascia.
+  await id(page, "nav-casa").click();
+  await id(page, "porta-chiusa").click();
+  await page.reload();
+  await id(page, "nav-casa").click();
+  await expect(id(page, "porta-chiusa")).toHaveAttribute("aria-pressed", "true");
+  expect(guai).toEqual([]);
+});

@@ -4,6 +4,7 @@ import { ABILITA_DI } from "../sim/abilita";
 import { prossimaCasa } from "../sim/economia";
 import { specialeDel, specialeOggi } from "../sim/speciali";
 import { capitoloOggi, defTrama, leggiConta, N_FINALI, probabilitaTrama } from "../sim/trame";
+import { postiCasa } from "../sim/case";
 import { faseCrescita } from "../sim/giornata";
 import { hash } from "../sim/rng";
 import { riempi } from "../sim/testo";
@@ -71,7 +72,8 @@ export function pannelloMattina(app: App): HTMLElement {
       return h("button", { type: "button", class: "scelta", "data-id": `obiettivo-${i}`, onclick: () => { suona("si"); app.obiettivo(i); } },
         h("span", { class: "t" }, o.testo), h("span", { class: "tenue" }, o.motivo),
         h("span", { class: "dove" }, h("span", null, maiuscola(A_LUOGO[o.luogo]) + (ab ? ` · ${NOME_ABILITA[ab]}` : "")), h("span", null, riempi(T.mattina.premio, { n: o.premio + 1 }))));
-    })));
+    }),
+      h("button", { type: "button", class: "scelta guida", "data-id": "libera", onclick: () => { suona("si"); app.libera(); } }, h("span", { class: "t" }, T.libera.titolo), h("span", { class: "tenue" }, T.libera.sotto))));
 }
 
 export function pannelloMomento(app: App): HTMLElement {
@@ -145,6 +147,14 @@ function cartaStoria(s: Stato): HTMLElement | null {
       h("p", null, h("b", null, st.nuovo ? riempi(T.sera.finaleNuovo, { n: s.finali.length, max: N_FINALI }) : T.sera.finaleVisto)), h("p", null, riempi(T.sera.soprannome, { s: f.soprannome }))]);
 }
 
+/** Qualcuno suona: si decide se farlo entrare. */
+function cartaPorta(app: App, s: Stato): HTMLElement | null {
+  const c = s.compagni.find((x) => x.id === s.casa.suona);
+  if (!c) return s.casa.ospiti.length ? h("p", { class: "promessa" }, riempi(T.porta.ospiti, { n: s.casa.ospiti.length + 1, max: postiCasa(s.casa.livello) })) : null;
+  return h("section", { class: "scheda speciale" }, h("div", { class: "fila" }, ritratto(c.dna, 68), h("div", { class: "cresce" }, h("h3", null, T.porta.suonano), h("p", null, riempi(T.porta.chi, { nome: c.nome })))),
+    h("div", { class: "gettoni" }, bottone(T.porta.si, () => { suona("si"); app.apriPorta(true); }, { tipo: "piccolo verde", id: "porta-si" }), bottone(T.porta.no, () => app.apriPorta(false), { tipo: "piccolo", id: "porta-no" })));
+}
+
 /** Un motivo per tornare: cosa aspetta domani. Dice solo cose vere. */
 function cartaDomani(s: Stato): HTMLElement | null {
   const sp = specialeDel(s.seme, s.giorno + 1), t = s.trama;
@@ -172,8 +182,9 @@ export function pannelloSera(app: App): HTMLElement {
   return h("div", { style: "display:grid;gap:14px" },
     h("div", { class: "fila" }, faccia(s, 72),
       h("div", { class: "cresce" }, h("h2", null, riempi(T.sera.titolo, { n: s.giorno })),
-        h("p", null, h("b", { class: g.riuscito ? "su" : "" }, g.riuscito ? T.sera.riuscito : T.sera.fallito), h("br"), h("span", { class: "tenue" }, g.obiettivo.testo)))),
+        h("p", null, h("b", { class: g.riuscito ? "su" : "" }, g.libera ? g.obiettivo.testo : g.riuscito ? T.sera.riuscito : T.sera.fallito), !g.libera && [h("br"), h("span", { class: "tenue" }, g.obiettivo.testo)]))),
     app.suggerimento(3),
+    cartaPorta(app, s),
     cartaStoria(s),
     h("h3", null, T.sera.video), lettore(app, s.ricordi[0]!),
     casa && !casa.manca && h("div", { class: "suggerimento" }, h("p", null, riempi(T.sera.casaPronta, { casa: ART_CASA[casa.livello] })), bottone(T.sera.vaiCasa, () => app.vai("casa"), { tipo: "piccolo" })),

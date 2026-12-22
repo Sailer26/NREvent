@@ -1,3 +1,4 @@
+import { indicePorta } from "../city/libero";
 import { T } from "../data/interfaccia";
 import { A_LUOGO, NOME_STATO } from "../data/testi";
 import { descrivi } from "../sim/carattere";
@@ -70,6 +71,8 @@ export function pannelloCompagno(app: App, id: string): HTMLElement {
     st !== "ignoto" && h("section", { class: "scheda" }, h("h3", null, T.amici.episodi),
       r.episodi.length ? h("ul", { class: "elenco" }, r.episodi.map((e) => h("li", { class: "cambio" }, h("div", null, h("span", { class: "tenue" }, riempi(T.amici.giornoN, { n: e.giorno })), e.testo), h("span", { class: `valore ${e.delta > 0 ? "su" : e.delta < 0 ? "giu" : ""}` }, segno(e.delta)))))
         : h("p", { class: "tenue" }, T.amici.nessunEpisodio)),
+    app.stato.fase === "libera" ? bottone(T.visita.vai, () => app.cammina({ tipo: "casetta", n: indicePorta(app.stato, id) }), { tipo: "largo", icona: "casa", id: "vai-casa" })
+      : app.stato.fase === "sera" && !app.inGiro && bottone(T.visita.vai, () => app.apriExtra({ tipo: "visita", id }), { tipo: "largo", icona: "casa", id: "vai-casa" }),
     congedo,
     indietro);
 }
