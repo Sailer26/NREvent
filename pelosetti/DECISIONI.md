@@ -18,3 +18,10 @@ Scelte prese durante lo sviluppo, dalla più generale alla più minuta.
 - "Sotto 20 e sopra 80 il cambiamento si dimezza" vale in entrambe le direzioni.
 - Negozio, opere e visitatori si usano al mattino e alla sera: durante il giorno il pelosetto è in giro.
 - Testi: nessuna ripetizione entro 5 giorni finché esistono alternative; un controllo automatico tiene la media sotto una ripetizione a partita.
+
+## Pelosetti
+- Un solo disegno in Canvas 2D per città, casa, ritratti e video. La città lo trasforma in texture.
+- I colori partono da 28 terne scelte a mano e poi variate di poco: tinte casuali davano accostamenti brutti.
+- Da adulto alcuni dettagli (corna, orecchie) sono un po' più grandi, ma forma, colori e motivo non cambiano mai.
+- Sotto un cappello il dettaglio sulla testa sparisce: insieme si sovrapponevano male.
+- `?galleria` mostra 60 pelosetti, espressioni, crescita, pose e vestiti; `?galleria&da=500` ne mostra altri.

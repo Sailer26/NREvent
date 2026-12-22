@@ -1,0 +1,5 @@
+body.pagina-galleria { background: #fbf1dc; color: #3b2230; font: 16px system-ui, sans-serif; margin: 16px; }
+.galleria { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.galleria figure { margin: 0; text-align: center; }
+.galleria canvas { width: 100%; max-width: 150px; }
+.galleria figcaption { font-size: 12px; }
