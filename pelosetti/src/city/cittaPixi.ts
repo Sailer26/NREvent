@@ -1,4 +1,6 @@
 /** La città in PixiJS: texture disegnate una volta, ordinate per profondità, con luce che cambia. */
+// Senza questo la città non parte sulle pagine che vietano eval.
+import "pixi.js/unsafe-eval";
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { NOME_LUOGO } from "../data/testi";
 import { disegnaAzione } from "../pet/azioni";
