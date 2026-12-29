@@ -22,7 +22,7 @@ Font: Archivo (titoli, 600–800), Inter (testo), self-hosted con Fontsource. Bo
 
 ## Rotte
 Pubbliche: `/`, `/chi-siamo`, `/servizi`, `/progetti`, `/catalogo`, `/catalogo/[id]`, `/preventivo`, `/contatti`, `/privacy`, `/note-legali`.
-Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino` (+ `magazzino/categorie`), `kit`, `utenti`, `impostazioni`; PDF `/admin/pdf/{preventivo,fattura}/[id]`.
+Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `clienti`, `magazzino` (+ `magazzino/categorie`), `kit`, `utenti`, `impostazioni`; PDF `/admin/pdf/{preventivo,fattura}/[id]`.
 
 ## Piano a passi
 1. Layout pubblico + modulo contatti su DB — **fatto**.
@@ -56,6 +56,9 @@ Admin (`/admin`, protetta): `dashboard`, `preventivi`, `fatture`, `magazzino` (+
 - IVA: aliquota in centesimi di punto (`ivaBp`, 810 = 8.1%), `totals(righe, ivaBp)`. Bozze (preventivi RICHIESTA/BOZZA, fatture BOZZA) seguono l'impostazione attuale; uscendo dalla bozza l'aliquota viene salvata sul documento.
 - PDF (pdfkit + swissqrbill, `src/lib/pdf`): QR solo con IBAN e indirizzo compilati (`src/lib/qrbill.ts`). Elenco magazzino: `/admin/pdf/magazzino` e `/admin/export/magazzino` (CSV), `?categoria=AUDIO`.
 - Voci: al giorno (qtà × giorni × prezzo) o `forfait` (qtà × prezzo), `scontoBp` per voce; sconto sul documento `scontoBp` o `scontoFisso` (`totals(righe, ivaBp, sconto)`, sconti arrotondati per difetto).
+- Clienti: tabella `Cliente` (Admin → Clienti). Preventivi e fatture hanno `clienteId` (facoltativo) e una **copia** dei dati: scegliere il cliente (`ClientPicker` in `src/components/admin/clients.tsx`, con "+ Nuovo cliente" in una finestra) li copia; la fattura riceve anche l'indirizzo (`clientAddress` in `src/lib/clients.ts`).
+- Voci riordinabili col drag & drop (`SortableList` in `src/components/admin/sortable.tsx`, dnd-kit, anche da tastiera); nel PDF la colonna Unità dice "al giorno" o "pz." (prezzo fisso).
+- Aggiunta di articoli (preventivi, kit): prima la categoria, poi l'articolo (`CategoryArticleSelect`).
 - Categorie del magazzino: tabella `Categoria` (nome, `slug` per `/catalogo?categoria=`, `prefisso` dei codici, descrizione in home, `pubblica`, `ordine`), gestite in `/admin/magazzino/categorie`; letture con `getCategories()` / `getPublicCategories()` (`src/lib/categories.ts`). Sul sito solo articoli pubblici in categorie pubbliche.
 - Foto articoli: `Articolo.immagini` (la prima è la principale), file webp in `UPLOAD_DIR` (`src/lib/media.ts`), servite da `/media/[file]`; caricamento da `/admin/api/immagini/[id]` (route handler: le Server Action hanno un limite di 1 MB).
 - Email: `src/lib/mail.ts` (nodemailer, variabili `SMTP_*`; senza `SMTP_HOST` solo log). Nei form pubblici le email partono con `after()`; in admin Invia/Emetti/Sollecito allegano il PDF.

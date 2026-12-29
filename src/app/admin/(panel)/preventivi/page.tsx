@@ -11,14 +11,16 @@ export const metadata: Metadata = { title: "Preventivi" };
 export default async function PreventiviPage({ searchParams }: PageProps<"/admin/preventivi">) {
   await requireUser();
   const sp = await searchParams;
-  const [quotes, articoli, kits, ditta] = await Promise.all([
+  const [quotes, articoli, kits, ditta, clienti, categorie] = await Promise.all([
     db.preventivo.findMany({
       orderBy: { createdAt: "desc" },
       include: { righe: { orderBy: { ordine: "asc" } }, fatture: { select: { id: true, codice: true } } },
     }),
-    db.articolo.findMany({ orderBy: [{ categoria: { ordine: "asc" } }, { ordine: "asc" }], select: { id: true, nome: true, prezzoGiorno: true } }),
+    db.articolo.findMany({ orderBy: [{ categoria: { ordine: "asc" } }, { ordine: "asc" }], select: { id: true, nome: true, codice: true, prezzoGiorno: true, categoriaId: true } }),
     db.kit.findMany({ orderBy: { nome: "asc" }, include: { righe: { include: { articolo: { select: { prezzoGiorno: true } } } } } }),
     getSettings(),
+    db.cliente.findMany({ omit: { createdAt: true, updatedAt: true } }),
+    db.categoria.findMany({ orderBy: { ordine: "asc" }, select: { id: true, nome: true } }),
   ]);
   const rate = currentRate(ditta);
 
@@ -26,6 +28,7 @@ export default async function PreventiviPage({ searchParams }: PageProps<"/admin
     id: q.id,
     codice: q.codice,
     stato: q.stato,
+    clienteId: q.clienteId,
     nome: q.nome,
     azienda: q.azienda ?? "",
     email: q.email,
@@ -62,6 +65,8 @@ export default async function PreventiviPage({ searchParams }: PageProps<"/admin
       quotes={data}
       initialId={typeof sp.id === "string" ? sp.id : undefined}
       articoli={articoli}
+      categorie={categorie}
+      clienti={clienti}
       kits={kits.map((k) => ({
         id: k.id,
         nome: k.nome,

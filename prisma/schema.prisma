@@ -21,6 +21,24 @@ model Contatto {
   @@index([createdAt])
 }
 
+// Anagrafica clienti (Admin → Clienti): si sceglie nei preventivi e nelle fatture, che ne copiano i dati.
+model Cliente {
+  id         String       @id @default(cuid())
+  nome       String       @default("") // persona di riferimento
+  azienda    String       @default("")
+  email      String       @default("")
+  telefono   String       @default("")
+  via        String       @default("") // via e numero
+  cap        String       @default("")
+  localita   String       @default("")
+  paese      String       @default("CH")
+  note       String       @default("")
+  preventivi Preventivo[]
+  fatture    Fattura[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
 // Categoria del magazzino, gestita da Admin → Magazzino → Categorie.
 model Categoria {
   id          String     @id @default(cuid())
@@ -99,7 +117,9 @@ model Preventivo {
   id           String          @id @default(cuid())
   codice       String          @unique
   stato        StatoPreventivo @default(RICHIESTA)
-  // Cliente
+  // Cliente (copia dei dati; clienteId se scelto dall'anagrafica)
+  clienteId    String?
+  cliente      Cliente?        @relation(fields: [clienteId], references: [id], onDelete: SetNull)
   nome         String
   azienda      String?
   email        String
@@ -127,6 +147,7 @@ model Preventivo {
 
   @@index([stato])
   @@index([dataInizio, dataFine])
+  @@index([clienteId])
 }
 
 // Voce di un preventivo: un articolo, un kit (impegna i suoi articoli) o una voce libera
@@ -171,6 +192,8 @@ model Fattura {
   stato          StatoFattura @default(BOZZA)
   preventivoId   String?
   preventivo     Preventivo?  @relation(fields: [preventivoId], references: [id], onDelete: SetNull)
+  clienteId      String?
+  anagrafica     Cliente?     @relation(fields: [clienteId], references: [id], onDelete: SetNull)
   cliente        String
   email          String
   indirizzo      String       @default("") // indirizzo di fatturazione, su più righe
@@ -191,6 +214,7 @@ model Fattura {
   updatedAt      DateTime     @updatedAt
 
   @@index([stato])
+  @@index([clienteId])
 }
 
 enum TipoMovimento {

@@ -2,10 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ClientPicker } from "@/components/admin/clients";
 import { DiscountEditor, FreeLineFields, LineRow, LinesHeader, TotalsBox } from "@/components/admin/lines";
+import { CategoryArticleSelect, type PickCategory } from "@/components/admin/pickers";
+import { SortableList } from "@/components/admin/sortable";
 import { Chip, PageHeader, SearchBox, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
 import type { StatoPreventivo } from "@/generated/prisma/enums";
 import type { Conflict } from "@/lib/admin/quotes";
+import type { ClientDTO } from "@/lib/clients";
 import { quoteStatus } from "@/lib/admin/status";
 import { formatDay } from "@/lib/dates";
 import { formatCHF, type Totals } from "@/lib/money";
@@ -17,6 +21,8 @@ import {
   duplicateQuote,
   quoteAvailability,
   removeLine,
+  reorderLines,
+  setQuoteClient,
   setQuoteDiscount,
   setQuoteStatus,
   updateLine,
@@ -28,6 +34,7 @@ export type QuoteDTO = {
   id: string;
   codice: string;
   stato: StatoPreventivo;
+  clienteId: string | null;
   nome: string;
   azienda: string;
   email: string;
@@ -48,7 +55,8 @@ export type QuoteDTO = {
   scontoFisso: number;
   totals: Totals;
 };
-type Articolo = { id: string; nome: string; prezzoGiorno: number };
+type Articolo = { id: string; nome: string; codice: string; prezzoGiorno: number; categoriaId: string };
+type Lists = { articoli: Articolo[]; kits: KitOpt[]; categorie: PickCategory[]; clienti: ClientDTO[] };
 type KitOpt = { id: string; nome: string; prezzo: number; articoloIds: string[] };
 
 type Filter = "TUTTI" | StatoPreventivo;
@@ -58,7 +66,7 @@ const EDITABLE: StatoPreventivo[] = ["RICHIESTA", "BOZZA", "INVIATO"];
 const clientLabel = (q: QuoteDTO) => q.azienda || q.nome || "[Cliente]";
 const dateLabel = (q: QuoteDTO) => (q.da ? `${formatDay(q.da)}${q.a && q.a !== q.da ? ` → ${formatDay(q.a)}` : ""} · ${q.giorni} ${q.giorni === 1 ? "giorno" : "giorni"}` : "[Data da definire]");
 
-export function QuotesView(props: { quotes: QuoteDTO[]; initialId?: string; articoli: Articolo[]; kits: KitOpt[] }) {
+export function QuotesView(props: { quotes: QuoteDTO[]; initialId?: string } & Lists) {
   return (
     <ToastProvider>
       <Quotes {...props} />
@@ -66,7 +74,7 @@ export function QuotesView(props: { quotes: QuoteDTO[]; initialId?: string; arti
   );
 }
 
-function Quotes({ quotes, initialId, articoli, kits }: { quotes: QuoteDTO[]; initialId?: string; articoli: Articolo[]; kits: KitOpt[] }) {
+function Quotes({ quotes, initialId, ...lists }: { quotes: QuoteDTO[]; initialId?: string } & Lists) {
   const router = useRouter();
   const { run, pending } = useRun();
   const [filter, setFilter] = useState<Filter>("TUTTI");
@@ -132,8 +140,7 @@ function Quotes({ quotes, initialId, articoli, kits }: { quotes: QuoteDTO[]; ini
           <QuoteDetail
             key={sel.id}
             quote={sel}
-            articoli={articoli}
-            kits={kits}
+            lists={lists}
             onSelect={setSelectedId}
             onInvoice={(id) => router.push(`/admin/fatture?id=${id}`)}
           />
@@ -145,7 +152,8 @@ function Quotes({ quotes, initialId, articoli, kits }: { quotes: QuoteDTO[]; ini
   );
 }
 
-function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote: QuoteDTO; articoli: Articolo[]; kits: KitOpt[]; onSelect: (id: string) => void; onInvoice: (fatturaId: string) => void }) {
+function QuoteDetail({ quote: x, lists, onSelect, onInvoice }: { quote: QuoteDTO; lists: Lists; onSelect: (id: string) => void; onInvoice: (fatturaId: string) => void }) {
+  const { kits } = lists;
   const { run, pending } = useRun();
   const [editInfo, setEditInfo] = useState(x.stato !== "RICHIESTA" && !x.nome);
   const [conflicts, setConflicts] = useState<Conflict[] | null>(null);
@@ -194,8 +202,20 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
         </button>
       )}
 
+      {editable && (
+        <ClientPicker
+          id={x.id}
+          clients={lists.clienti}
+          value={x.clienteId}
+          // Senza cliente in anagrafica (es. richiesta dal sito) il nuovo cliente parte dai dati del preventivo.
+          prefill={x.clienteId ? undefined : { nome: x.nome, azienda: x.azienda, email: x.email, telefono: x.telefono }}
+          select={(clienteId) => setQuoteClient(x.id, clienteId)}
+        />
+      )}
+
       {editInfo && editable ? (
-        <InfoForm quote={x} onDone={() => setEditInfo(false)} />
+        // La key riallinea i campi quando la scelta del cliente cambia i dati.
+        <InfoForm key={`${x.nome}|${x.azienda}|${x.email}|${x.telefono}`} quote={x} onDone={() => setEditInfo(false)} />
       ) : (
         <div className="flex flex-col gap-2 border-y border-line py-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2">
@@ -217,17 +237,23 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
       <div className="flex flex-col">
         <LinesHeader />
         {x.righe.length === 0 && <p className="m-0 py-3 text-sm text-muted">Nessuna voce.</p>}
-        {x.righe.map((r) => (
-          <LineRow
-            key={r.id}
-            line={{ ...r, kit: !!r.kitId }}
-            editable={editable}
-            short={lineShort(r)}
-            update={(patch) => updateLine(r.id, patch)}
-            remove={() => removeLine(r.id)}
-          />
-        ))}
-        {editable && <AddLine quoteId={x.id} articoli={articoli} kits={kits} />}
+        <SortableList
+          items={x.righe}
+          getId={(r) => r.id}
+          disabled={!editable || x.righe.length < 2}
+          onReorder={(ids) => run(() => reorderLines(x.id, ids))}
+          render={(r, handle) => (
+            <LineRow
+              line={{ ...r, kit: !!r.kitId }}
+              editable={editable}
+              short={lineShort(r)}
+              handle={handle}
+              update={(patch) => updateLine(r.id, patch)}
+              remove={() => removeLine(r.id)}
+            />
+          )}
+        />
+        {editable && <AddLine quoteId={x.id} lists={lists} />}
       </div>
 
       {editable && <DiscountEditor key={`${x.scontoBp}-${x.scontoFisso}`} id={x.id} scontoBp={x.scontoBp} scontoFisso={x.scontoFisso} save={(v) => setQuoteDiscount(x.id, v)} />}
@@ -284,12 +310,13 @@ function QuoteDetail({ quote: x, articoli, kits, onSelect, onInvoice }: { quote:
   );
 }
 
-function AddLine({ quoteId, articoli, kits }: { quoteId: string; articoli: Articolo[]; kits: KitOpt[] }) {
+function AddLine({ quoteId, lists: { articoli, kits, categorie } }: { quoteId: string; lists: Lists }) {
   const { run, pending } = useRun();
   const [tipo, setTipo] = useState<"articolo" | "kit" | "libera">("articolo");
   const [ref, setRef] = useState("");
-  const options = useMemo(() => (tipo === "kit" ? kits.map((k) => ({ id: k.id, label: `${k.nome} · ${formatCHF(k.prezzo)}` })) : articoli.map((a) => ({ id: a.id, label: `${a.nome} · ${formatCHF(a.prezzoGiorno)}` }))), [tipo, articoli, kits]);
-  const refId = ref || options[0]?.id || "";
+  const kitOptions = useMemo(() => kits.map((k) => ({ id: k.id, label: `${k.nome} · ${formatCHF(k.prezzo)}` })), [kits]);
+  const artOptions = useMemo(() => articoli.map((a) => ({ id: a.id, categoriaId: a.categoriaId, label: `${a.nome} (${a.codice}) · ${formatCHF(a.prezzoGiorno)}` })), [articoli]);
+  const refId = tipo === "kit" ? ref || kitOptions[0]?.id || "" : ref;
 
   return (
     <div className="mt-3 flex flex-col gap-2 border border-dashed border-line-strong p-3">
@@ -309,10 +336,16 @@ function AddLine({ quoteId, articoli, kits }: { quoteId: string; articoli: Artic
           />
         ) : (
           <>
-            <label className="sr-only" htmlFor={`ref-${quoteId}`}>{tipo === "kit" ? "Kit" : "Articolo"}</label>
-            <select id={`ref-${quoteId}`} value={refId} onChange={(e) => setRef(e.target.value)} className="field h-11 min-w-0 flex-[2_1_200px] text-sm">
-              {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
+            {tipo === "articolo" ? (
+              <CategoryArticleSelect id={`ref-${quoteId}`} categories={categorie} articles={artOptions} value={ref} onChange={setRef} />
+            ) : (
+              <>
+                <label className="sr-only" htmlFor={`ref-${quoteId}`}>Kit</label>
+                <select id={`ref-${quoteId}`} value={refId} onChange={(e) => setRef(e.target.value)} className="field h-11 min-w-0 flex-[2_1_200px] text-sm">
+                  {kitOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                </select>
+              </>
+            )}
             <button type="button" disabled={pending || !refId} className="btn-a-dark" onClick={() => run(() => addLine(quoteId, { tipo, refId }))}>Aggiungi</button>
           </>
         )}

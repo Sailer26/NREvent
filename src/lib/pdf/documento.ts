@@ -91,11 +91,12 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
 
   // Tabella voci
   const cols = [
-    { label: "Descrizione", x: L, w: W * 0.46, align: "left" as const },
-    { label: "Qtà", x: L + W * 0.46, w: W * 0.08, align: "right" as const },
-    { label: "Giorni", x: L + W * 0.54, w: W * 0.1, align: "right" as const },
-    { label: "Prezzo CHF", x: L + W * 0.64, w: W * 0.17, align: "right" as const },
-    { label: "Importo CHF", x: L + W * 0.81, w: W * 0.19, align: "right" as const },
+    { label: "Descrizione", x: L, w: W * 0.4, align: "left" as const },
+    { label: "Qtà", x: L + W * 0.4, w: W * 0.07, align: "right" as const },
+    { label: "Unità", x: L + W * 0.47, w: W * 0.12, align: "right" as const },
+    { label: "Giorni", x: L + W * 0.59, w: W * 0.08, align: "right" as const },
+    { label: "Prezzo CHF", x: L + W * 0.67, w: W * 0.15, align: "right" as const },
+    { label: "Importo CHF", x: L + W * 0.82, w: W * 0.18, align: "right" as const },
   ];
   const header = () => {
     doc.font("Helvetica-Bold").fontSize(9).fillColor(INK);
@@ -124,7 +125,8 @@ export async function renderDocumento(d: DocInput, c: Ditta): Promise<{ pdf: Buf
       header();
       doc.font("Helvetica").fontSize(9.5);
     }
-    const cells = [r.descrizione, String(r.quantita), r.forfait ? "forfait" : String(r.giorni), money(r.prezzoUnit), money(lineAmount(r))];
+    // Unità del prezzo: al giorno, oppure fisso al pezzo (i giorni non contano).
+    const cells = [r.descrizione, String(r.quantita), r.forfait ? "pz." : "al giorno", r.forfait ? "-" : String(r.giorni), money(r.prezzoUnit), money(lineAmount(r))];
     doc.fillColor(INK);
     cells.forEach((t, i) => doc.text(t, cols[i].x, y, { width: i === 0 ? descW : cols[i].w, align: cols[i].align }));
     if (list) {

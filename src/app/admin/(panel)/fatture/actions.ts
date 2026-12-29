@@ -5,6 +5,7 @@ import { z } from "zod";
 import { fail, ok, type ActionResult } from "@/lib/admin/result";
 import { todayUTC } from "@/lib/admin/status";
 import { requireUser } from "@/lib/auth/session";
+import { clientAddress, clientLabel } from "@/lib/clients";
 import { db } from "@/lib/db";
 import { formatDay } from "@/lib/dates";
 import { firma, sendMail, type MailResult } from "@/lib/mail";
@@ -36,6 +37,24 @@ export async function updateInvoiceInfo(id: string, input: { cliente: string; em
   await db.fattura.update({ where: { id }, data: p.data });
   refresh();
   return ok("Dati della fattura salvati");
+}
+
+/** Sceglie il cliente dall'anagrafica e ne copia nome, email e indirizzo nella bozza (null = scollega). */
+export async function setInvoiceClient(id: string, clienteId: string | null): Promise<ActionResult> {
+  await requireUser();
+  const f = await db.fattura.findUnique({ where: { id }, select: { stato: true } });
+  if (!f) return fail("Fattura non trovata.");
+  if (f.stato !== "BOZZA") return fail("Una fattura emessa non si modifica.");
+  if (!clienteId) {
+    await db.fattura.update({ where: { id }, data: { clienteId: null } });
+    refresh();
+    return ok("Cliente scollegato dall'anagrafica");
+  }
+  const c = await db.cliente.findUnique({ where: { id: clienteId } });
+  if (!c) return fail("Cliente non trovato.");
+  await db.fattura.update({ where: { id }, data: { clienteId: c.id, cliente: c.azienda || c.nome, email: c.email, indirizzo: clientAddress(c) } });
+  refresh();
+  return ok(`Cliente: ${clientLabel(c)}${c.via && c.localita ? "" : " (indirizzo incompleto in anagrafica)"}`);
 }
 
 async function emailInvoice(id: string, testo: (f: { codice: string; totale: number; scadenza: Date | null; qr: boolean }) => { subject: string; text: string[] }): Promise<MailResult | null> {
@@ -185,6 +204,17 @@ export async function addInvoiceLine(id: string, input: z.input<typeof invoiceLi
   const giorni = d.righe.find((r) => !r.forfait)?.giorni ?? 1;
   await saveDraft(id, [...d.righe, { ...p.data, quantita: 1, giorni, scontoBp: 0 }], d.f);
   return ok(`Aggiunta voce: ${p.data.descrizione}`);
+}
+
+/** Nuovo ordine delle voci: `order` elenca le posizioni attuali nell'ordine voluto. */
+export async function reorderInvoiceLines(id: string, order: number[]): Promise<ActionResult> {
+  await requireUser();
+  const d = await draftInvoice(id);
+  if ("error" in d) return fail(d.error!);
+  const n = d.righe.length;
+  if (order.length !== n || new Set(order).size !== n || !order.every((i) => Number.isInteger(i) && i >= 0 && i < n)) return fail("Le voci sono cambiate: ricarica la pagina.");
+  await saveDraft(id, order.map((i) => d.righe[i]), d.f);
+  return ok("");
 }
 
 const invoiceDiscount = z.object({ scontoBp: z.number().int().min(0).max(10_000), scontoFisso: z.number().int().min(0).max(100_000_000) });

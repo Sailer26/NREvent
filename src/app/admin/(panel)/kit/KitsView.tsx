@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CategoryArticleSelect, type PickCategory } from "@/components/admin/pickers";
 import { Chip, PageHeader, ToastProvider, useRun } from "@/components/admin/ui";
 import { formatCHF, parseCHF } from "@/lib/money";
 import { addLine } from "../preventivi/actions";
@@ -14,14 +15,14 @@ export type KitDTO = {
   prezzoKit: number | null;
   righe: { articoloId: string; nome: string; quantita: number; prezzo: number; liberi: number }[];
 };
-type Art = { id: string; nome: string; codice: string; prezzoGiorno: number };
+type Art = { id: string; nome: string; codice: string; prezzoGiorno: number; categoriaId: string };
 type Opt = { id: string; label: string };
 
 const sumOf = (k: KitDTO) => k.righe.reduce((s, r) => s + r.quantita * r.prezzo, 0);
 const priceOf = (k: KitDTO) => k.prezzoKit ?? sumOf(k);
 const complete = (k: KitDTO) => k.righe.length > 0 && k.righe.every((r) => r.liberi >= r.quantita);
 
-export function KitsView(props: { kits: KitDTO[]; articoli: Art[]; preventivi: Opt[]; initialId?: string }) {
+export function KitsView(props: { kits: KitDTO[]; articoli: Art[]; categorie: PickCategory[]; preventivi: Opt[]; initialId?: string }) {
   return (
     <ToastProvider>
       <Kits {...props} />
@@ -29,7 +30,7 @@ export function KitsView(props: { kits: KitDTO[]; articoli: Art[]; preventivi: O
   );
 }
 
-function Kits({ kits, articoli, preventivi, initialId }: { kits: KitDTO[]; articoli: Art[]; preventivi: Opt[]; initialId?: string }) {
+function Kits({ kits, articoli, categorie, preventivi, initialId }: { kits: KitDTO[]; articoli: Art[]; categorie: PickCategory[]; preventivi: Opt[]; initialId?: string }) {
   const { run, pending } = useRun();
   const [selectedId, setSelectedId] = useState(initialId ?? kits[0]?.id);
   const sel = kits.find((k) => k.id === selectedId) ?? kits[0];
@@ -67,13 +68,13 @@ function Kits({ kits, articoli, preventivi, initialId }: { kits: KitDTO[]; artic
             );
           })}
         </section>
-        {sel ? <KitDetail key={sel.id} k={sel} articoli={articoli} preventivi={preventivi} onSelect={setSelectedId} /> : null}
+        {sel ? <KitDetail key={sel.id} k={sel} articoli={articoli} categorie={categorie} preventivi={preventivi} onSelect={setSelectedId} /> : null}
       </div>
     </>
   );
 }
 
-function KitDetail({ k, articoli, preventivi, onSelect }: { k: KitDTO; articoli: Art[]; preventivi: Opt[]; onSelect: (id: string) => void }) {
+function KitDetail({ k, articoli, categorie, preventivi, onSelect }: { k: KitDTO; articoli: Art[]; categorie: PickCategory[]; preventivi: Opt[]; onSelect: (id: string) => void }) {
   const { run, pending } = useRun();
   const [v, setV] = useState({ nome: k.nome, descrizione: k.descrizione, prezzo: k.prezzoKit === null ? "" : formatCHF(k.prezzoKit, false) });
   const [add, setAdd] = useState("");
@@ -138,15 +139,12 @@ function KitDetail({ k, articoli, preventivi, onSelect }: { k: KitDTO; articoli:
         ))}
       </div>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="flex min-w-[200px] flex-1 flex-col gap-1">
-          <label htmlFor={`${f}-add`} className="label">Aggiungi articolo al kit</label>
-          <select id={`${f}-add`} value={add} onChange={(e) => setAdd(e.target.value)} className="field h-11 text-sm">
-            <option value="">Scegli un articolo…</option>
-            {avail.map((a) => <option key={a.id} value={a.id}>{a.nome} ({a.codice})</option>)}
-          </select>
+      <div className="flex flex-col gap-1">
+        <span className="label">Aggiungi articolo al kit</span>
+        <div className="flex flex-wrap gap-2">
+          <CategoryArticleSelect id={`${f}-add`} categories={categorie} articles={avail.map((a) => ({ id: a.id, categoriaId: a.categoriaId, label: `${a.nome} (${a.codice})` }))} value={add} onChange={setAdd} />
+          <button type="button" disabled={pending || !add} className="btn-a-dark" onClick={() => run(() => setKitItem(k.id, add, 1), () => setAdd(""))}>Aggiungi</button>
         </div>
-        <button type="button" disabled={pending || !add} className="btn-a-dark" onClick={() => run(() => setKitItem(k.id, add, 1), () => setAdd(""))}>Aggiungi</button>
       </div>
 
       <div className="flex flex-col gap-2 text-sm">

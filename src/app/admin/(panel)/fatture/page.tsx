@@ -15,7 +15,7 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
   await requireUser();
   const sp = await searchParams;
   const today = todayUTC();
-  const [fatture, daFatturare, ditta] = await Promise.all([
+  const [fatture, daFatturare, ditta, clienti] = await Promise.all([
     db.fattura.findMany({ orderBy: { createdAt: "desc" }, include: { preventivo: { select: { codice: true } } } }),
     db.preventivo.findMany({
       where: { stato: "ACCETTATO", fatture: { none: {} } },
@@ -23,6 +23,7 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
       select: { id: true, codice: true, nome: true, azienda: true, tipoEvento: true },
     }),
     getSettings(),
+    db.cliente.findMany({ omit: { createdAt: true, updatedAt: true } }),
   ]);
   const rate = currentRate(ditta);
   const data: InvoiceDTO[] = fatture.map((f) => {
@@ -35,6 +36,7 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
     id: f.id,
     codice: f.codice,
     view: invoiceView(f.stato, f.scadenza, today),
+    clienteId: f.clienteId,
     cliente: f.cliente,
     email: f.email,
     indirizzo: f.indirizzo,
@@ -57,6 +59,7 @@ export default async function FatturePage({ searchParams }: PageProps<"/admin/fa
     <InvoicesView
       qrMissing={"error" in qr ? qr.error : undefined}
       invoices={data}
+      clienti={clienti}
       initialId={typeof sp.id === "string" ? sp.id : undefined}
       daFatturare={daFatturare.map((q) => ({ id: q.id, label: `${q.codice} · ${q.azienda || q.nome} · ${q.tipoEvento}` }))}
     />

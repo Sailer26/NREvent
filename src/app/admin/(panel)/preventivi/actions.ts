@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/session";
 import { firma, sendMail, type MailResult } from "@/lib/mail";
 import { quotePdf } from "@/lib/pdf/loaders";
 import { currentRate, getSettings } from "@/lib/settings";
+import { clientAddress, clientLabel } from "@/lib/clients";
 import { parseDay, rentalDays, toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { kitContents } from "@/lib/kits";
@@ -99,7 +100,8 @@ export async function addLine(id: string, input: z.input<typeof lineSchema>): Pr
   if (!found.q) return fail(found.error);
   const p = lineSchema.safeParse(input);
   if (!p.success) return fail(p.error.issues[0]?.message ?? "Voce non valida.");
-  const ordine = await db.riga.count({ where: { preventivoId: id } });
+  const last = await db.riga.aggregate({ where: { preventivoId: id }, _max: { ordine: true } });
+  const ordine = (last._max.ordine ?? -1) + 1;
   const base = { preventivoId: id, quantita: 1, giorni: found.q.giorni, ordine };
   const l = p.data;
   if (l.tipo === "articolo") {
@@ -122,6 +124,39 @@ export async function addLine(id: string, input: z.input<typeof lineSchema>): Pr
   await db.riga.create({ data: { ...base, descrizione: l.descrizione, prezzoUnit: l.prezzoUnit, forfait: l.forfait } });
   refresh();
   return ok(`Aggiunta voce: ${l.descrizione}`);
+}
+
+/** Sceglie il cliente dall'anagrafica e ne copia i dati nel preventivo (null = scollega, i dati restano). */
+export async function setQuoteClient(id: string, clienteId: string | null): Promise<ActionResult> {
+  await requireUser();
+  const found = await editableQuote(id);
+  if (!found.q) return fail(found.error);
+  if (!clienteId) {
+    await db.preventivo.update({ where: { id }, data: { clienteId: null } });
+    refresh();
+    return ok("Cliente scollegato dall'anagrafica");
+  }
+  const c = await db.cliente.findUnique({ where: { id: clienteId } });
+  if (!c) return fail("Cliente non trovato.");
+  await db.preventivo.update({
+    where: { id },
+    data: { clienteId: c.id, nome: c.nome || c.azienda, azienda: c.azienda || null, email: c.email, telefono: c.telefono || null },
+  });
+  refresh();
+  return ok(`Cliente: ${clientLabel(c)}`);
+}
+
+/** Nuovo ordine delle voci (id di tutte le voci, nell'ordine voluto). */
+export async function reorderLines(id: string, ids: string[]): Promise<ActionResult> {
+  await requireUser();
+  const found = await editableQuote(id);
+  if (!found.q) return fail(found.error);
+  const righe = await db.riga.findMany({ where: { preventivoId: id }, select: { id: true } });
+  const all = new Set(righe.map((r) => r.id));
+  if (ids.length !== all.size || new Set(ids).size !== ids.length || !ids.every((x) => all.has(x))) return fail("Le voci sono cambiate: ricarica la pagina.");
+  await db.$transaction(ids.map((rid, i) => db.riga.update({ where: { id: rid }, data: { ordine: i } })));
+  refresh();
+  return ok("");
 }
 
 const lineUpdate = z.object({
@@ -249,6 +284,7 @@ export async function duplicateQuote(id: string): Promise<ActionResult<{ id: str
       data: {
         codice: await nextCode(tx, "P"),
         stato: "BOZZA",
+        clienteId: src.clienteId,
         nome: src.nome,
         azienda: src.azienda,
         email: src.email,
@@ -304,13 +340,17 @@ export async function convertToInvoice(id: string): Promise<ActionResult<{ id: s
   const t = totals(q.righe, ivaBp, q);
   // Il contenuto dei kit viene copiato nella fattura, come le righe: se il kit cambia dopo, la fattura resta com'era.
   const kits = await kitContents(q.righe.map((r) => r.kitId));
+  // Con un cliente dell'anagrafica la fattura riceve anche l'indirizzo.
+  const c = q.clienteId ? await db.cliente.findUnique({ where: { id: q.clienteId } }) : null;
   const f = await db.$transaction(async (tx) =>
     tx.fattura.create({
       data: {
         codice: await nextCode(tx, "F"),
         preventivoId: q.id,
-        cliente: q.azienda || q.nome,
-        email: q.email,
+        clienteId: c?.id ?? null,
+        cliente: c ? c.azienda || c.nome : q.azienda || q.nome,
+        email: c?.email || q.email,
+        indirizzo: c ? clientAddress(c) : "",
         righe: q.righe.map((r) => ({
           descrizione: r.descrizione,
           dettagli: (r.kitId && kits.get(r.kitId)) || undefined,

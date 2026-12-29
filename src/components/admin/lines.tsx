@@ -28,10 +28,13 @@ export function LineRow({
   short,
   update,
   remove,
+  handle,
 }: {
   line: LineDTO;
   editable: boolean;
   short?: boolean;
+  /** Maniglia per trascinare la voce (vedi SortableList). */
+  handle?: React.ReactNode;
   update: (patch: LinePatch) => Promise<ActionResult>;
   remove: () => Promise<ActionResult>;
 }) {
@@ -57,6 +60,7 @@ export function LineRow({
   return (
     <div className="flex flex-col gap-2 border-b border-[#EFEBDD] py-2.5 text-sm">
       <div className="flex items-start gap-2">
+        {handle && <span className="-my-1.5 flex-none">{handle}</span>}
         <span className="flex min-w-0 flex-[3] flex-col gap-1">
           <span>{r.descrizione}{r.kit && <span className="text-muted"> (kit)</span>}</span>
           {short && <span className="self-start rounded-[2px] bg-err-bg px-2 py-0.5 text-xs font-semibold text-err">Pezzi insufficienti nelle date</span>}

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ClientPicker } from "@/components/admin/clients";
+import { SortableList } from "@/components/admin/sortable";
 import { DiscountEditor, FreeLineFields, LineRow, LinesHeader, TotalsBox, type LineDTO } from "@/components/admin/lines";
 import { Chip, Kpi, PageHeader, Tabs, ToastProvider, useRun } from "@/components/admin/ui";
+import type { ClientDTO } from "@/lib/clients";
 import { invoiceStatus, type InvoiceView } from "@/lib/admin/status";
 import { formatDay } from "@/lib/dates";
 import { formatCHF, type Totals } from "@/lib/money";
@@ -13,7 +16,9 @@ import {
   emitInvoice,
   markPaid,
   removeInvoiceLine,
+  reorderInvoiceLines,
   sendReminder,
+  setInvoiceClient,
   setInvoiceDiscount,
   updateInvoiceInfo,
   updateInvoiceLine,
@@ -23,6 +28,7 @@ export type InvoiceDTO = {
   id: string;
   codice: string;
   view: InvoiceView;
+  clienteId: string | null;
   cliente: string;
   email: string;
   indirizzo: string;
@@ -42,7 +48,9 @@ export type InvoiceDTO = {
 type Filter = "TUTTE" | InvoiceView;
 const VIEWS: InvoiceView[] = ["BOZZA", "EMESSA", "SCADUTA", "PAGATA"];
 
-export function InvoicesView(props: { invoices: InvoiceDTO[]; initialId?: string; daFatturare: { id: string; label: string }[]; qrMissing?: string }) {
+type Props = { invoices: InvoiceDTO[]; clienti: ClientDTO[]; initialId?: string; daFatturare: { id: string; label: string }[]; qrMissing?: string };
+
+export function InvoicesView(props: Props) {
   return (
     <ToastProvider>
       <Invoices {...props} />
@@ -50,7 +58,7 @@ export function InvoicesView(props: { invoices: InvoiceDTO[]; initialId?: string
   );
 }
 
-function Invoices({ invoices, initialId, daFatturare, qrMissing }: { invoices: InvoiceDTO[]; initialId?: string; daFatturare: { id: string; label: string }[]; qrMissing?: string }) {
+function Invoices({ invoices, clienti, initialId, daFatturare, qrMissing }: Props) {
   const { run, pending } = useRun();
   const [filter, setFilter] = useState<Filter>("TUTTE");
   const [selectedId, setSelectedId] = useState(initialId ?? invoices[0]?.id);
@@ -119,17 +127,25 @@ function Invoices({ invoices, initialId, daFatturare, qrMissing }: { invoices: I
             );
           })}
         </section>
-        {sel ? <InvoiceDetail key={sel.id} inv={sel} qrMissing={qrMissing} /> : <section className="panel flex-[2_1_340px] p-7 text-sm text-muted">Nessuna fattura. Converti un preventivo accettato per crearne una.</section>}
+        {sel ? <InvoiceDetail key={sel.id} inv={sel} clienti={clienti} qrMissing={qrMissing} /> : <section className="panel flex-[2_1_340px] p-7 text-sm text-muted">Nessuna fattura. Converti un preventivo accettato per crearne una.</section>}
       </div>
     </>
   );
 }
 
-function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: string }) {
+function InvoiceDetail({ inv: i, clienti, qrMissing }: { inv: InvoiceDTO; clienti: ClientDTO[]; qrMissing?: string }) {
   const { run, pending } = useRun();
-  const [v, setV] = useState({ cliente: i.cliente, email: i.email, indirizzo: i.indirizzo });
   const draft = i.view === "BOZZA";
   const st = invoiceStatus[i.view];
+  // Le voci della fattura non hanno id: la chiave è il contenuto (più un contatore per le voci identiche),
+  // così dopo uno spostamento salvato l'ordine mostrato si riallinea ai dati.
+  const seen = new Map<string, number>();
+  const items = i.righe.map((r, n) => {
+    const c = JSON.stringify(r);
+    const k = seen.get(c) ?? 0;
+    seen.set(c, k + 1);
+    return { r, n, key: `${c}#${k}` };
+  });
   return (
     <section className="panel flex min-w-0 flex-[2_1_340px] flex-col gap-5 border-t-[3px] border-t-gold p-5 md:p-7" aria-label={`Dettaglio ${i.codice}`}>
       <div className="flex items-start justify-between gap-3">
@@ -146,27 +162,17 @@ function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: str
       </div>
 
       {draft ? (
-        <form
-          className="flex flex-col gap-3 border-y border-line py-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run(() => updateInvoiceInfo(i.id, v));
-          }}
-        >
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`cl-${i.id}`} className="label">Cliente</label>
-            <input id={`cl-${i.id}`} value={v.cliente} onChange={(e) => setV({ ...v, cliente: e.target.value })} className="field h-11 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`em-${i.id}`} className="label">Email</label>
-            <input id={`em-${i.id}`} type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} className="field h-11 text-sm" />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`ind-${i.id}`} className="label">Indirizzo di fatturazione</label>
-            <textarea id={`ind-${i.id}`} rows={3} value={v.indirizzo} onChange={(e) => setV({ ...v, indirizzo: e.target.value })} placeholder={"Via e numero\nCAP Località"} className="field h-auto py-2 text-sm" />
-          </div>
-          <button type="submit" disabled={pending} className="btn-a-light self-start">Salva dati</button>
-        </form>
+        <div className="flex flex-col gap-3 border-y border-line py-4">
+          <ClientPicker
+            id={i.id}
+            clients={clienti}
+            value={i.clienteId}
+            prefill={i.clienteId ? undefined : { azienda: i.cliente, email: i.email }}
+            select={(clienteId) => setInvoiceClient(i.id, clienteId)}
+          />
+          {/* La key riallinea i campi quando il cliente scelto ne cambia i dati. */}
+          <InvoiceInfoForm key={`${i.cliente}|${i.email}|${i.indirizzo}`} inv={i} />
+        </div>
       ) : (
         <div className="flex flex-col gap-1.5 border-y border-line py-3.5 text-sm">
           <span className="font-semibold">Noleggio attrezzature e servizi tecnici</span>
@@ -178,15 +184,21 @@ function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: str
       <div className="flex flex-col">
         <LinesHeader />
         {i.righe.length === 0 && <p className="m-0 py-3 text-sm text-muted">Nessuna voce.</p>}
-        {i.righe.map((r, n) => (
-          <LineRow
-            key={`${n}-${r.descrizione}`}
-            line={r}
-            editable={draft}
-            update={(patch) => updateInvoiceLine(i.id, n, patch)}
-            remove={() => removeInvoiceLine(i.id, n)}
-          />
-        ))}
+        <SortableList
+          items={items}
+          getId={(x) => x.key}
+          disabled={!draft || i.righe.length < 2}
+          onReorder={(keys) => run(() => reorderInvoiceLines(i.id, keys.map((k) => items.find((x) => x.key === k)!.n)))}
+          render={({ r, n }, handle) => (
+            <LineRow
+              line={r}
+              editable={draft}
+              handle={handle}
+              update={(patch) => updateInvoiceLine(i.id, n, patch)}
+              remove={() => removeInvoiceLine(i.id, n)}
+            />
+          )}
+        />
         {draft && (
           <div className="mt-3 flex flex-col gap-2 border border-dashed border-line-strong p-3">
             <span className="text-xs font-semibold tracking-[0.1em] text-muted uppercase">Aggiungi voce</span>
@@ -218,5 +230,33 @@ function InvoiceDetail({ inv: i, qrMissing }: { inv: InvoiceDTO; qrMissing?: str
         )}
       </div>
     </section>
+  );
+}
+
+function InvoiceInfoForm({ inv: i }: { inv: InvoiceDTO }) {
+  const { run, pending } = useRun();
+  const [v, setV] = useState({ cliente: i.cliente, email: i.email, indirizzo: i.indirizzo });
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(() => updateInvoiceInfo(i.id, v));
+      }}
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`cl-${i.id}`} className="label">Intestazione in fattura</label>
+        <input id={`cl-${i.id}`} value={v.cliente} onChange={(e) => setV({ ...v, cliente: e.target.value })} className="field h-11 text-sm" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`em-${i.id}`} className="label">Email</label>
+        <input id={`em-${i.id}`} type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} className="field h-11 text-sm" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`ind-${i.id}`} className="label">Indirizzo di fatturazione</label>
+        <textarea id={`ind-${i.id}`} rows={3} value={v.indirizzo} onChange={(e) => setV({ ...v, indirizzo: e.target.value })} placeholder={"Via e numero\nCAP Località"} className="field h-auto py-2 text-sm" />
+      </div>
+      <button type="submit" disabled={pending} className="btn-a-light self-start">Salva dati</button>
+    </form>
   );
 }
